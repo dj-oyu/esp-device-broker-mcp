@@ -33,6 +33,18 @@ REJECTED_PREFIXES = (
     "CONFIG_APP_ROLLBACK_",
     "CONFIG_APP_ANTI_ROLLBACK",
 )
+# The exceptions to the prefixes above: the flash clock, and the bootloader's
+# awareness of the dummy cycles that some flash parts (XMC XM25QH64C, the
+# Cardputer's) need above 80 MHz. They change speed, not layout, security or
+# target: the image stays at its offsets, and the flash manifest still pins
+# mode, size and frequency (flash_manifest.py).
+ALLOWED_SYMBOLS = frozenset(
+    {
+        "CONFIG_ESPTOOLPY_FLASHFREQ_80M",
+        "CONFIG_ESPTOOLPY_FLASHFREQ_120M",
+        "CONFIG_BOOTLOADER_FLASH_DC_AWARE",
+    }
+)
 INVALID = "build_variant_invalid"
 NOT_FOUND = "build_variant_not_found"
 REQUIRES_SOURCE = "build_variant_requires_source_build"
@@ -127,7 +139,9 @@ def parse(raw: bytes) -> dict[str, str]:
             continue
         else:
             raise ValueError(INVALID)
-        if symbol in symbols or symbol.startswith(REJECTED_PREFIXES):
+        if symbol in symbols or (
+            symbol.startswith(REJECTED_PREFIXES) and symbol not in ALLOWED_SYMBOLS
+        ):
             raise ValueError(INVALID)
         symbols[symbol] = value
     if not 1 <= len(symbols) <= MAX_SYMBOLS:

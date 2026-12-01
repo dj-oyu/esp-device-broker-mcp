@@ -57,6 +57,19 @@ def test_fragment_grammar_accepts_only_bool_and_integer_declarations(raw, symbol
 @pytest.mark.parametrize(
     "raw",
     [
+        b"CONFIG_ESPTOOLPY_FLASHFREQ_120M=y\n",
+        b"CONFIG_ESPTOOLPY_FLASHFREQ_80M=y\n",
+        b"CONFIG_BOOTLOADER_FLASH_DC_AWARE=y\n",
+        b"# CONFIG_BOOTLOADER_FLASH_DC_AWARE is not set\n",
+    ],
+)
+def test_flash_clock_symbols_are_the_only_exceptions(raw):
+    assert len(build_variant.parse(raw)) == 1
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
         b"",
         b"\n",
         b"# only a comment\n",
@@ -85,6 +98,9 @@ def test_fragment_grammar_accepts_only_bool_and_integer_declarations(raw, symbol
         b"CONFIG_BOOTLOADER_LOG_LEVEL=1\n",
         b"CONFIG_PARTITION_TABLE_CUSTOM=y\n",
         b"CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y\n",
+        b"CONFIG_ESPTOOLPY_FLASHMODE_DOUT=y\n",
+        b"CONFIG_ESPTOOLPY_FLASHFREQ_40M=y\n",
+        b"CONFIG_BOOTLOADER_FLASH_XMC_SUPPORT=y\n",
         b"CONFIG_EFUSE_VIRTUAL=y\n",
         b"CONFIG_IDF_TARGET=1\n",
         b"CONFIG_IDF_TARGET_ESP32S3=y\n",
