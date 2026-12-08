@@ -48,7 +48,10 @@ def test_detect_environment_reads_esp_home_idf_tools_and_path(tmp_path: Path):
     detected = detect_environment(env=env, ports=ports)
     assert detected.idf_path is not None and detected.idf_path.name == "esp-idf-v6.0.2"
     assert detected.idf_version == "6.0.2"
-    assert detected.trusted_profile is not None and detected.trusted_profile.name == "Initialize-Idf.ps1"
+    assert (
+        detected.trusted_profile is not None
+        and detected.trusted_profile.name == "Initialize-Idf.ps1"
+    )
     assert detected.python_exe is not None and detected.python_exe.name == "python.exe"
     assert detected.esptool_dir is not None and detected.esptool_dir.name == "site-packages"
     assert detected.node_exe is not None and detected.node_exe.name == "node.exe"
@@ -148,3 +151,38 @@ def test_wizard_interactive_with_build_and_flash_device(tmp_path: Path):
     assert fd.python_tool.executable.name == "python.exe"
     assert fd.esptool_directory.name == "site-packages"
     assert fd.selector.serial_number == "SN-12345"
+
+
+def test_wizard_multi_device_selection_generates_devices_table(tmp_path: Path):
+    env = _make_fake_env(tmp_path)
+    ports = [
+        PortInfo(
+            port="COM3",
+            vid=0x303A,
+            pid=0x1001,
+            serial_number="1C:29:04:D3:0E:8A",
+            description="ESP32-S3",
+        ),
+        PortInfo(
+            port="COM4", vid=0x1A86, pid=0x7523, location="1-9:x.0", description="USB-SERIAL CH340"
+        ),
+        PortInfo(
+            port="COM5",
+            vid=0x303A,
+            pid=0x1001,
+            serial_number="1C:64:65:00:25:BB",
+            description="ESP32-P4",
+        ),
+    ]
+    out = tmp_path / "multi" / "devices.local.toml"
+    rc = run_wizard(output_path=out, yes=True, env=env, ports=ports, print_fn=lambda _: None)
+    assert rc == 0
+
+    settings = load_settings(out)
+    assert settings.backend == "serial"
+    assert settings.serial is None
+    assert len(settings.devices) == 3
+    downloaders = [d for d in settings.devices.values() if d.role == "downloader"]
+    boards = [d for d in settings.devices.values() if d.role == "board"]
+    assert len(downloaders) == 1 and downloaders[0].target == "auto"
+    assert len(boards) == 2

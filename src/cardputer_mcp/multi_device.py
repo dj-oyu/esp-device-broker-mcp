@@ -1,0 +1,174 @@
+"""Multi-device broker router: per-device isolated Brokers sharing one lease pool."""
+
+from __future__ import annotations
+
+import time
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+from .backend import Backend
+from .broker import Broker, BrokerError, device_lock_path
+from .config import DeviceRegistration, Settings
+from .lease_manager import MultiDeviceLeaseManager
+from .ports import PortInfo, enumerate_ports, resolve_port
+
+
+class MultiDeviceRouter:
+    """Coordinates multiple per-device `Broker` instances under one unified lease pool.
+
+    Each registered device (`[devices.<id>]`) gets its own isolated lockfile, serial
+    backend, and job queue so independent devices (e.g. Guition P4 + CH340 downloader)
+    can operate concurrently while sharing a single `MultiDeviceLeaseManager`.
+    """
+
+    def __init__(
+        self,
+        settings: Settings,
+        *,
+        serial_enabled: bool = False,
+        clock: Callable[[], float] = time.monotonic,
+        principal_valid: Callable[[str, str, frozenset[str]], bool] | None = None,
+        ports_provider: Callable[[], list[PortInfo]] = enumerate_ports,
+        backend_factory: Callable[[str, DeviceRegistration], Backend] | None = None,
+        lock_root: Path | None = None,
+    ) -> None:
+        self.settings = settings
+        self.clock = clock
+        self._ports_provider = ports_provider
+        self.lease_pool = MultiDeviceLeaseManager()
+        self.registrations: dict[str, DeviceRegistration] = settings.effective_devices()
+        self.brokers: dict[str, Broker] = {}
+
+        if not self.registrations:
+            # Mock single-device mode
+            broker = Broker(
+                settings,
+                clock=clock,
+                lock_path=(lock_root / "default.lockfile") if lock_root else None,
+                serial_enabled=serial_enabled,
+                principal_valid=principal_valid,
+                device_id="default",
+            )
+            self._attach_broker("default", broker)
+            return
+
+        multi = len(self.registrations) > 1
+        for device_id, reg in self.registrations.items():
+            dev_state_dir = (
+                settings.state_dir / "devices" / device_id if multi else settings.state_dir
+            )
+            dev_settings = settings.model_copy(
+                update={
+                    "serial": reg.to_serial_settings() if settings.backend == "serial" else None,
+                    "devices": {},
+                    "state_dir": dev_state_dir,
+                }
+            )
+            dev_lock = (
+                lock_root / f"{device_id}.lockfile"
+                if lock_root is not None
+                else device_lock_path(settings.backend, device_key=device_id if multi else None)
+            )
+            custom_backend = backend_factory(device_id, reg) if backend_factory else None
+            broker = Broker(
+                dev_settings,
+                backend=custom_backend,
+                clock=clock,
+                lock_path=dev_lock,
+                serial_enabled=serial_enabled,
+                principal_valid=principal_valid,
+                device_id=device_id,
+            )
+            self._attach_broker(device_id, broker)
+
+    def _attach_broker(self, device_id: str, broker: Broker) -> None:
+        # Bind this broker's LeaseManager into the shared MultiDeviceLeaseManager
+        shared_mgr = self.lease_pool.register_device(device_id, lambda b=broker: b._physical_busy())
+        broker.lease_pool = self.lease_pool
+        broker.leases = shared_mgr
+        self.brokers[device_id] = broker
+
+    @property
+    def device_ids(self) -> tuple[str, ...]:
+        return tuple(self.brokers)
+
+    def resolve_device(self, device_id: str | None = None) -> tuple[str, Broker]:
+        if device_id is None:
+            if len(self.brokers) == 1:
+                only = next(iter(self.brokers))
+                return only, self.brokers[only]
+            raise BrokerError("device_id_required")
+        broker = self.brokers.get(device_id)
+        if broker is None:
+            raise BrokerError("unknown_device")
+        return device_id, broker
+
+    async def start(self) -> None:
+        started: list[Broker] = []
+        try:
+            for broker in self.brokers.values():
+                await broker.start()
+                started.append(broker)
+        except Exception:
+            for broker in reversed(started):
+                await broker.close()
+            raise
+
+    async def close(self) -> None:
+        for broker in reversed(list(self.brokers.values())):
+            await broker.close()
+
+    def devices_status(self) -> dict[str, Any]:
+        """Non-invasive status across all registered devices (1 USB enumeration)."""
+        try:
+            ports = self._ports_provider()
+        except Exception:
+            ports = []
+
+        now = self.clock()
+        items: dict[str, dict[str, Any]] = {}
+        for device_id, broker in self.brokers.items():
+            reg = self.registrations.get(device_id)
+            presence = "mock"
+            com_port: str | None = None
+            if reg is not None:
+                try:
+                    matched = resolve_port(reg.selector, ports)
+                    presence = "present"
+                    com_port = matched.port
+                except ValueError as exc:
+                    presence = "ambiguous" if "ambiguous" in str(exc) else "missing"
+
+            lease = self.lease_pool.current(device_id)
+            lease_view = (
+                {
+                    "lease_id": lease.id,
+                    "owner": lease.owner,
+                    "work_session_id": lease.work_session_id,
+                    "remaining_seconds": max(0, round(lease.deadline - now, 3)),
+                    "revoked": lease.revoked,
+                }
+                if lease is not None
+                else None
+            )
+            rollback_view = (
+                broker._store().rollback_state(device_id) if broker.store is not None else None
+            )
+            items[device_id] = {
+                "device_id": device_id,
+                "role": reg.role if reg else "board",
+                "target": reg.target if reg else "mock",
+                "protocol": reg.protocol if reg else "mock",
+                "description": reg.description if reg else "",
+                "usb_presence": presence,
+                "com_port": com_port,
+                "active_job": broker.active_job,
+                "lease": lease_view,
+                "rollback": rollback_view,
+            }
+        return {
+            "ok": True,
+            "device_count": len(items),
+            "devices": items,
+        }

@@ -15,9 +15,30 @@ from .ports import DeviceSelector
 class SerialSettings(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     selector: DeviceSelector
-    protocol: Literal["pocketjs-hello-v1"] = "pocketjs-hello-v1"
+    protocol: Literal["pocketjs-hello-v1", "raw-serial"] = "pocketjs-hello-v1"
     expected_firmware_sha256: Digest | None = None
     observe_seconds: float = Field(default=2, ge=0.1, le=10)
+
+
+class DeviceRegistration(BaseModel):
+    """A registered USB serial device (board or variable-purpose downloader)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
+    selector: DeviceSelector
+    role: Literal["board", "downloader"] = "board"
+    target: str = Field(default="auto", pattern=r"^[a-z0-9_-]{2,32}$")
+    protocol: Literal["raw-serial", "pocketjs-hello-v1"] = "raw-serial"
+    description: str = Field(default="", max_length=200)
+    expected_firmware_sha256: Digest | None = None
+    observe_seconds: float = Field(default=2, ge=0.1, le=10)
+
+    def to_serial_settings(self) -> SerialSettings:
+        return SerialSettings(
+            selector=self.selector,
+            protocol=self.protocol,
+            expected_firmware_sha256=self.expected_firmware_sha256,
+            observe_seconds=self.observe_seconds,
+        )
 
 
 class TunnelMetadata(BaseModel):
@@ -140,17 +161,47 @@ class Settings(BaseModel):
     log_capacity: int = Field(default=256, ge=4, le=10000)
     flash_devices: dict[str, FlashDevice] = Field(default_factory=dict, max_length=8)
     build_projects: dict[str, BuildProject] = Field(default_factory=dict, max_length=16)
+    devices: dict[str, DeviceRegistration] = Field(default_factory=dict, max_length=16)
     serial: SerialSettings | None = None
     tunnel: TunnelMetadata | None = None
     webui: WebUISettings | None = None
 
     @model_validator(mode="after")
     def guard_real_mode(self) -> "Settings":
-        if self.backend == "serial" and self.serial is None:
+        has_serial_cfg = self.serial is not None or bool(self.devices)
+        if self.backend == "serial" and not has_serial_cfg:
             raise ValueError("serial mode needs a registered device selector")
-        if self.backend == "mock" and self.serial is not None:
+        if self.backend == "mock" and has_serial_cfg:
             raise ValueError("serial configuration is not accepted in mock mode")
+        if self.serial is not None and self.devices:
+            raise ValueError("use either [serial] or [devices.*], not both")
+        if self.devices:
+            seen: set[tuple[int, int, str | None, str | None]] = set()
+            for dev in self.devices.values():
+                key = (
+                    dev.selector.vid,
+                    dev.selector.pid,
+                    dev.selector.serial_number,
+                    dev.selector.location,
+                )
+                if key in seen:
+                    raise ValueError("duplicate_device_selector")
+                seen.add(key)
         return self
+
+    def effective_devices(self) -> dict[str, DeviceRegistration]:
+        if self.devices:
+            return dict(self.devices)
+        if self.serial is not None:
+            return {
+                "default": DeviceRegistration(
+                    selector=self.serial.selector,
+                    protocol=self.serial.protocol,
+                    expected_firmware_sha256=self.serial.expected_firmware_sha256,
+                    observe_seconds=self.serial.observe_seconds,
+                )
+            }
+        return {}
 
 
 def load_settings(path: Path | None) -> Settings:
