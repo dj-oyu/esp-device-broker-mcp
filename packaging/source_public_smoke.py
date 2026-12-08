@@ -3,12 +3,11 @@
 import json
 import os
 import shutil
-import subprocess
 import tempfile
 from pathlib import Path
 
 from esp_device_broker.config import BuildProject, RegisteredBuildTool, Settings, SourceRepository
-from esp_device_broker.firmware_build import FirmwareBuild, hash_file
+from esp_device_broker.firmware_build import FirmwareBuild
 from esp_device_broker.source_snapshot import SourceSnapshots
 
 COMMIT = "7cc64ea900b073b874b6bb502765978dee52b195"
@@ -24,8 +23,7 @@ def main():
         node = shutil.which("node.exe") if os.name == "nt" else None
         registered = None
         if node is not None:
-            version = subprocess.check_output([node, "--version"], text=True).strip()
-            registered = RegisteredBuildTool(executable=Path(node), sha256=hash_file(Path(node)), version=version)
+            registered = RegisteredBuildTool(executable=Path(node))
         settings = Settings(state_dir=root / "state", build_projects={"cardputer": BuildProject(
             project_dir=root / "worktree", trusted_profile=profile, build_root=root / "out",
             node_tool=registered, build_min_free_bytes=0,
