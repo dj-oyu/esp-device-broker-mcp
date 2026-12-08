@@ -120,10 +120,19 @@ def parser() -> argparse.ArgumentParser:
     stdio.add_argument(
         "--env-file", type=Path, required=True, help="Absolute private env-file path"
     )
+    init_cmd = sub.add_parser(
+        "init",
+        help="Interactive setup wizard to generate a broker TOML (auto-detects PATH / ESP_HOME / IDF_PATH / USB)",
+    )
+    init_cmd.add_argument(
+        "-o", "--output", type=Path, default=None, help="Output TOML file path"
+    )
+    init_cmd.add_argument(
+        "-y", "--yes", action="store_true", help="Accept all auto-detected defaults non-interactively"
+    )
     webui = sub.add_parser(
         "webui",
-        help="Web console (Google login); runs tailscale serve (tailnet only) only "
-        'when the TOML\'s [webui] sets mode = "tailnet" (mode = "public" uses Funnel)',
+        help="Loopback-only read-only Web Console (proxied behind mcp-gateway Google OIDC)",
     )
     webui.add_argument("--config", type=Path, required=True, help="Broker TOML with [webui]")
     sub.add_parser(
@@ -453,6 +462,10 @@ def main() -> None:
             except (ClientEnvironmentError, StdioAdapterError) as error:
                 print(str(error), file=sys.stderr)
                 raise SystemExit(1) from None
+        elif args.command == "init":
+            from .init_wizard import run_wizard
+
+            raise SystemExit(run_wizard(output_path=args.output, yes=args.yes))
         elif args.command == "webui":
             from .webui_launch import run as run_webui
 
