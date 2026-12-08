@@ -119,6 +119,7 @@ class _ObservedConnection(sqlite3.Connection):
 
 class Store:
     def __init__(self, path: Path, *, on_commit: Callable[[], None] | None = None) -> None:
+        self.path = path
         self._console_jobs: dict[str, float] = {}
         self.db = sqlite3.connect(path, factory=_ObservedConnection)
         self.db.on_commit = on_commit
@@ -146,6 +147,23 @@ class Store:
             device_id TEXT PRIMARY KEY, principal TEXT NOT NULL,
             receipt TEXT NOT NULL, kind TEXT NOT NULL, baseline TEXT NOT NULL,
             completed_job TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS flash_tx (
+            tx_id TEXT PRIMARY KEY,
+            device_id TEXT NOT NULL,
+            target_chip TEXT NOT NULL DEFAULT 'esp32s3',
+            project_id TEXT NOT NULL DEFAULT '',
+            job_id TEXT NOT NULL,
+            operation TEXT NOT NULL,
+            rollback_lkg_id TEXT,
+            rollback_sha256 TEXT,
+            rollback_kind TEXT,
+            attempted_build_id TEXT,
+            attempted_sha256 TEXT,
+            phase TEXT NOT NULL,
+            error_code TEXT,
+            sequence INTEGER NOT NULL,
+            updated TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
         CREATE TABLE IF NOT EXISTS plans (
             hash TEXT PRIMARY KEY, payload TEXT NOT NULL
@@ -552,6 +570,200 @@ class Store:
         ).fetchone()
         return dict(row) if row else None
 
+    def begin_flash_tx(
+        self,
+        *,
+        tx_id: str,
+        device_id: str,
+        job_id: str,
+        operation: str,
+        rollback_lkg_id: str | None,
+        rollback_sha256: str | None,
+        rollback_kind: str | None,
+        attempted_build_id: str | None,
+        attempted_sha256: str | None,
+        target_chip: str = "esp32s3",
+        project_id: str = "",
+        phase: str = "writing",
+    ) -> dict[str, Any]:
+        """Write-ahead flash transaction persisted BEFORE hardware write_flash starts."""
+        with self.db:
+            seq_row = self.db.execute(
+                "SELECT COALESCE(MAX(sequence), 0) + 1 FROM flash_tx"
+            ).fetchone()
+            seq = int(seq_row[0]) if seq_row else 1
+            self.db.execute(
+                "INSERT INTO flash_tx "
+                "(tx_id, device_id, target_chip, project_id, job_id, operation, "
+                "rollback_lkg_id, rollback_sha256, rollback_kind, "
+                "attempted_build_id, attempted_sha256, phase, error_code, sequence) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,NULL,?)",
+                (
+                    tx_id,
+                    device_id,
+                    target_chip,
+                    project_id,
+                    job_id,
+                    operation,
+                    rollback_lkg_id,
+                    rollback_sha256,
+                    rollback_kind,
+                    attempted_build_id,
+                    attempted_sha256,
+                    phase,
+                    seq,
+                ),
+            )
+        row = self.db.execute("SELECT * FROM flash_tx WHERE tx_id=?", (tx_id,)).fetchone()
+        assert row is not None
+        return dict(row)
+
+    def begin_flash_tx_detached(
+        self,
+        *,
+        tx_id: str,
+        device_id: str,
+        job_id: str,
+        operation: str,
+        rollback_lkg_id: str | None,
+        rollback_sha256: str | None,
+        rollback_kind: str | None,
+        attempted_build_id: str | None,
+        attempted_sha256: str | None,
+        target_chip: str = "esp32s3",
+        project_id: str = "",
+        phase: str = "writing",
+    ) -> None:
+        """Thread-safe WAL persistence callable from the flash worker thread."""
+        conn = sqlite3.connect(self.path, timeout=5.0)
+        try:
+            conn.execute("PRAGMA busy_timeout=5000")
+            with conn:
+                seq_row = conn.execute(
+                    "SELECT COALESCE(MAX(sequence), 0) + 1 FROM flash_tx"
+                ).fetchone()
+                seq = int(seq_row[0]) if seq_row else 1
+                conn.execute(
+                    "INSERT OR REPLACE INTO flash_tx "
+                    "(tx_id, device_id, target_chip, project_id, job_id, operation, "
+                    "rollback_lkg_id, rollback_sha256, rollback_kind, "
+                    "attempted_build_id, attempted_sha256, phase, error_code, sequence) "
+                    "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,NULL,?)",
+                    (
+                        tx_id,
+                        device_id,
+                        target_chip,
+                        project_id,
+                        job_id,
+                        operation,
+                        rollback_lkg_id,
+                        rollback_sha256,
+                        rollback_kind,
+                        attempted_build_id,
+                        attempted_sha256,
+                        phase,
+                        seq,
+                    ),
+                )
+        finally:
+            conn.close()
+
+    def update_flash_tx_detached(
+        self, tx_id: str, phase: str, *, error_code: str | None = None
+    ) -> None:
+        """Thread-safe WAL phase update callable from the flash worker thread."""
+        conn = sqlite3.connect(self.path, timeout=5.0)
+        try:
+            conn.execute("PRAGMA busy_timeout=5000")
+            with conn:
+                conn.execute(
+                    "UPDATE flash_tx SET phase=?, error_code=?, "
+                    "updated=CURRENT_TIMESTAMP WHERE tx_id=?",
+                    (phase, error_code, tx_id),
+                )
+        finally:
+            conn.close()
+
+    def update_flash_tx(
+        self, tx_id: str, phase: str, *, error_code: str | None = None
+    ) -> dict[str, Any] | None:
+        with self.db:
+            self.db.execute(
+                "UPDATE flash_tx SET phase=?, error_code=?, "
+                "updated=CURRENT_TIMESTAMP WHERE tx_id=?",
+                (phase, error_code, tx_id),
+            )
+        row = self.db.execute("SELECT * FROM flash_tx WHERE tx_id=?", (tx_id,)).fetchone()
+        return dict(row) if row else None
+
+    def latest_flash_tx(
+        self,
+        device_id: str,
+        *,
+        target_chip: str | None = None,
+        project_id: str | None = None,
+    ) -> dict[str, Any] | None:
+        clauses = ["device_id=?"]
+        params: list[Any] = [device_id]
+        if target_chip is not None:
+            clauses.append("target_chip=?")
+            params.append(target_chip)
+        if project_id is not None:
+            clauses.append("project_id=?")
+            params.append(project_id)
+        row = self.db.execute(
+            f"SELECT * FROM flash_tx WHERE {' AND '.join(clauses)} ORDER BY sequence DESC LIMIT 1",
+            tuple(params),
+        ).fetchone()
+        return dict(row) if row else None
+
+    def dirty_flash_tx(
+        self,
+        device_id: str,
+        *,
+        target_chip: str | None = None,
+        project_id: str | None = None,
+    ) -> dict[str, Any] | None:
+        tx = self.latest_flash_tx(device_id, target_chip=target_chip, project_id=project_id)
+        if tx is None:
+            return None
+        if tx["phase"] in ("writing", "readback_failed", "boot_failed", "rolling_back"):
+            return tx
+        return None
+
+    def rollback_state(
+        self,
+        device_id: str,
+        *,
+        target_chip: str | None = None,
+        project_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Structured rollback/recovery summary (never requires client-supplied hashes)."""
+        dirty = self.dirty_flash_tx(device_id, target_chip=target_chip, project_id=project_id)
+        current = self.firmware_current(device_id)
+        lkg_id = (dirty["rollback_lkg_id"] if dirty and dirty["rollback_lkg_id"] else None) or (
+            current["receipt"] if current else None
+        )
+        rollback_sha = dirty["rollback_sha256"] if dirty and dirty["rollback_sha256"] else lkg_id
+        rollback_kind = (
+            dirty["rollback_kind"]
+            if dirty and dirty["rollback_kind"]
+            else (current["kind"] if current else None)
+        )
+        return {
+            "device_id": device_id,
+            "device_flash_state": "dirty" if dirty is not None else "clean",
+            "tx_id": dirty["tx_id"] if dirty else None,
+            "failed_stage": dirty["phase"] if dirty else None,
+            "error_code": dirty["error_code"] if dirty else None,
+            "rollback": {
+                "available": lkg_id is not None,
+                "lkg_id": lkg_id,
+                "firmware_sha256": rollback_sha,
+                "kind": rollback_kind,
+            },
+        }
+
     def finish_firmware(
         self,
         job_id: str,
@@ -609,6 +821,13 @@ class Store:
                         job_id,
                     ),
                 )
+                if promotion.get("tx_id"):
+                    final_phase = promotion.get("tx_phase", "verified")
+                    self.db.execute(
+                        "UPDATE flash_tx SET phase=?, error_code=NULL, updated=CURRENT_TIMESTAMP "
+                        "WHERE tx_id=?",
+                        (final_phase, promotion["tx_id"]),
+                    )
             if guard() is not True:
                 raise ValueError("firmware_final_commit_not_authorized")
             final = self.db.execute(

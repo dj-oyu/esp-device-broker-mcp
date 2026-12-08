@@ -304,6 +304,7 @@ class FirmwareFlash:
         # Stage names with UTC times per job, for the durable flash_outcome record.
         self.phases: dict[str, list[tuple[str, str]]] = {}
         self._cancelled_jobs: set[str] = set()
+        self._pending_wal: dict[str, dict[str, Any]] = {}
         self._lock = threading.RLock()
 
     @property
@@ -521,10 +522,15 @@ class FirmwareFlash:
                 # (decision 2026-10-25). Identity is bound at execution from the probe.
                 recovery_kind = "none"
             else:
+                requested_lkg = getattr(request, "lkg_receipt", None)
+                if operation == "restore" and requested_lkg is None:
+                    dirty_tx = self.store().dirty_flash_tx(request.device_id)
+                    if dirty_tx and dirty_tx.get("rollback_lkg_id"):
+                        requested_lkg = dirty_tx["rollback_lkg_id"]
                 row, metadata, files = self._known(
                     registration,
                     request.device_id,
-                    getattr(request, "lkg_receipt", None),
+                    requested_lkg,
                 )
                 known = metadata, files
                 lkg_receipt, recovery_kind = row["receipt"], row["kind"]
@@ -808,6 +814,11 @@ class FirmwareFlash:
                 backup_job_id=plan["backup_job_id"],
                 compat=None,
             )
+        self._pending_wal[plan["job_id"]] = {
+            "store": self.store(),
+            "pre_lkg": self.store().firmware_current(plan["device_id"]),
+            "dirty_tx": self.store().dirty_flash_tx(plan["device_id"]),
+        }
         return registration, backup, bundle, images, recovery, metadata, snapshot_files, baseline
 
     def _execute(
@@ -872,6 +883,54 @@ class FirmwareFlash:
                     phases.append((name, datetime.now(UTC).isoformat(timespec="milliseconds")))
             stage(name)
 
+        wal_ctx = self._pending_wal.pop(plan["job_id"], None)
+        tx_id: str | None = None
+        tx_written = False
+
+        def on_before_write() -> None:
+            nonlocal tx_id, tx_written
+            if wal_ctx is None or plan["flash_operation"] not in ("flash", "restore"):
+                return
+            dirty_tx = wal_ctx["dirty_tx"]
+            pre_lkg = wal_ctx["pre_lkg"]
+            rb_lkg_id = (
+                dirty_tx["rollback_lkg_id"]
+                if dirty_tx and dirty_tx.get("rollback_lkg_id")
+                else (pre_lkg["receipt"] if pre_lkg else None)
+            )
+            rb_sha = (
+                dirty_tx["rollback_sha256"]
+                if dirty_tx and dirty_tx.get("rollback_sha256")
+                else rb_lkg_id
+            )
+            rb_kind = (
+                dirty_tx["rollback_kind"]
+                if dirty_tx and dirty_tx.get("rollback_kind")
+                else (pre_lkg["kind"] if pre_lkg else None)
+            )
+            tx_id = f"tx-{plan['job_id']}"
+            wal_ctx["store"].begin_flash_tx_detached(
+                tx_id=tx_id,
+                device_id=plan["device_id"],
+                job_id=plan["job_id"],
+                operation=plan["flash_operation"],
+                rollback_lkg_id=rb_lkg_id,
+                rollback_sha256=rb_sha,
+                rollback_kind=rb_kind,
+                attempted_build_id=plan.get("build_job_id"),
+                attempted_sha256=plan.get("expected_app_bin_sha256"),
+                target_chip=plan.get("target", "esp32s3"),
+                project_id=registration.project_id,
+                phase="rolling_back" if plan["flash_operation"] == "restore" else "writing",
+            )
+            tx_written = True
+
+        allow_dirty_restore = bool(
+            plan["flash_operation"] == "restore"
+            and wal_ctx is not None
+            and wal_ctx["dirty_tx"] is not None
+        )
+
         failure_code: str | None = "flash_operation_failed"
         try:
             op = operation_from_plan(plan)
@@ -893,6 +952,8 @@ class FirmwareFlash:
                 recovery_table_offset=metadata["compat"]["table_offset"]
                 if recovery is not None
                 else None,
+                allow_dirty_restore=allow_dirty_restore,
+                on_before_write=on_before_write,
             )
             if receipt is not None and data is not None:
                 retained = backup_store.save(self.job_id, plan["flash_principal"], receipt, data)
@@ -931,12 +992,35 @@ class FirmwareFlash:
                     receipt=selected,
                     kind=metadata["kind"],
                     baseline=baseline or "",
+                    **(
+                        {
+                            "tx_id": tx_id,
+                            "tx_phase": "rolled_back"
+                            if plan["flash_operation"] == "restore"
+                            else "verified",
+                        }
+                        if tx_id is not None
+                        else {}
+                    ),
                 )
             self.results[self.job_id] = summary
             log.append("-- Flash operation completed; verified receipt/observations recorded")
             failure_code = None
             return f"firmware_{plan['flash_operation']}_completed"
         except Exception as failure:
+            if tx_written and tx_id is not None and wal_ctx is not None:
+                err_code = (
+                    failure.code
+                    if isinstance(failure, FlashFailure)
+                    else type(failure).__name__
+                )
+                fail_phase = "boot_failed" if "boot" in err_code else "readback_failed"
+                try:
+                    wal_ctx["store"].update_flash_tx_detached(
+                        tx_id, fail_phase, error_code=err_code
+                    )
+                except Exception:
+                    pass
             if isinstance(failure, FlashFailure) and failure.code in {
                 "flash_boot_unverified_needs_review",
                 "flash_boot_observation_missing",

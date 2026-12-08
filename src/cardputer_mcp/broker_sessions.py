@@ -130,6 +130,10 @@ class BrokerSessionsMixin:
                 "authorizes_new_work": False,
             },
             "execution_policy": "authenticated_explicit_request",
+            "rollback": {
+                device_id: store.rollback_state(device_id)
+                for device_id in self.settings.flash_devices
+            },
             "hardware_backend": "serial_operations_opt_in"
             if self.backend.name == "serial"
             else "available_opt_in_only",

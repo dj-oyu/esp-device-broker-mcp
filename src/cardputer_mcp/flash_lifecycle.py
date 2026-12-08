@@ -208,6 +208,8 @@ class FlashLifecycle:
         recovery: tuple[FlashBundle, tuple[bytes, ...]] | None = None,
         defer_commit: bool = False,
         recovery_table_offset: int | None = None,
+        allow_dirty_restore: bool = False,
+        on_before_write: Callable[[], None] | None = None,
     ) -> tuple[BackupReceipt | None, bytes | None, dict[str, Any]]:
         with self._lock:
             if self.active or self.uncertain or self.driver.active or self.driver.uncertain:
@@ -323,7 +325,10 @@ class FlashLifecycle:
                         raise FlashFailure("lkg_restore_layout_evidence_required")
                     expected = prior_images[prior.segments.index(table)]
                     self._live(live)
-                    if self.driver.read(table.offset, table.size) != expected:
+                    if (
+                        not allow_dirty_restore
+                        and self.driver.read(table.offset, table.size) != expected
+                    ):
                         raise FlashFailure("lkg_restore_partition_changed_needs_review")
                     segments = tuple(
                         (item.offset, data)
@@ -336,6 +341,8 @@ class FlashLifecycle:
                 stage("flash_write" if plan.operation == "flash" else "flash_restore_write")
                 self._live(live)
                 self.write_started = True
+                if on_before_write is not None:
+                    on_before_write()
                 self.driver.write(segments)
                 self._live(live)
                 stage("flash_readback_verify")
