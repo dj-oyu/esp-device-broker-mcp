@@ -5,11 +5,11 @@ from contextlib import asynccontextmanager
 
 import pytest
 
-from cardputer_mcp.backend import MockBackend
-from cardputer_mcp.broker import Broker, BrokerError
-from cardputer_mcp.config import Settings
-from cardputer_mcp.continuation import CHAIN_BUDGET_SECONDS, HOLD_SECONDS
-from cardputer_mcp.models import (
+from esp_device_broker.backend import MockBackend
+from esp_device_broker.broker import Broker, BrokerError
+from esp_device_broker.config import Settings
+from esp_device_broker.continuation import CHAIN_BUDGET_SECONDS, HOLD_SECONDS
+from esp_device_broker.models import (
     AcquireRequest,
     CreateWorkSessionRequest,
     ExecuteRequest,

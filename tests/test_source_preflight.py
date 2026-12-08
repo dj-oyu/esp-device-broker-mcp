@@ -9,15 +9,15 @@ from mcp.types import CallToolRequest, CallToolRequestParams, CallToolResult
 from test_authenticated_mock import LOCAL, REMOTE
 from test_authenticated_mock import authenticated_mock as authenticated_mock
 
-from cardputer_mcp.broker import Broker, BrokerError, digest_plan
-from cardputer_mcp.build_logs import BuildLogs
-from cardputer_mcp.client import call, connect
-from cardputer_mcp.config import BuildProject, Settings, SourceRepository
-from cardputer_mcp.models import PrepareRequest
-from cardputer_mcp.server import RequestAuth
-from cardputer_mcp.source_preflight import SourceReadWorker
-from cardputer_mcp.source_snapshot import SourceError, SourceSnapshots
-from cardputer_mcp.store import Store
+from esp_device_broker.broker import Broker, BrokerError, digest_plan
+from esp_device_broker.build_logs import BuildLogs
+from esp_device_broker.client import call, connect
+from esp_device_broker.config import BuildProject, Settings, SourceRepository
+from esp_device_broker.models import PrepareRequest
+from esp_device_broker.server import RequestAuth
+from esp_device_broker.source_preflight import SourceReadWorker
+from esp_device_broker.source_snapshot import SourceError, SourceSnapshots
+from esp_device_broker.store import Store
 
 
 def registered(settings, tmp_path):
@@ -123,7 +123,7 @@ async def test_cancelled_source_prepare_retains_bounded_worker_and_shutdown_owne
 ):
     broker, _ = resident
     # A later client waits behind the retained thread; shorten the bound for the test.
-    monkeypatch.setattr("cardputer_mcp.source_preflight.SOURCE_READ_WAIT_SECONDS", 0.05)
+    monkeypatch.setattr("esp_device_broker.source_preflight.SOURCE_READ_WAIT_SECONDS", 0.05)
     entered, release, _ = gated_usage
     task = asyncio.create_task(
         broker.profile_jobs.prepare_source(source_request(), "owner", "remote_mcp")
@@ -358,7 +358,7 @@ async def test_resource_tool_inventory_is_fresh_read_only_and_rechecks_authority
 async def test_prepare_scan_failure_rechecks_authority_before_returning_counters(
     resident, monkeypatch, change
 ):
-    from cardputer_mcp.source_snapshot import CacheScanLimit
+    from esp_device_broker.source_snapshot import CacheScanLimit
 
     broker, _ = resident
     entered, release = threading.Event(), threading.Event()

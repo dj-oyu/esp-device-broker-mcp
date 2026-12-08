@@ -2,8 +2,8 @@
 
 from test_serial_observation import device
 
-from cardputer_mcp.broker import Broker, Session, digest_plan
-from cardputer_mcp.store import Store
+from esp_device_broker.broker import Broker, Session, digest_plan
+from esp_device_broker.store import Store
 
 
 def write_plan(tmp_path, change=None):

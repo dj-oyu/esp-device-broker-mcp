@@ -19,9 +19,9 @@ from test_continuation import (
 from test_deferred_device import defer, fake_parent, settle
 from test_stage05_cancellation import until_running
 
-from cardputer_mcp import continuation
-from cardputer_mcp.broker import BrokerError, DeviceWait
-from cardputer_mcp.continuation import (
+from esp_device_broker import continuation
+from esp_device_broker.broker import BrokerError, DeviceWait
+from esp_device_broker.continuation import (
     HOLD_SECONDS,
     MAX_ISSUED_TICKETS,
     MAX_PENDING_DEFERRED,
@@ -30,8 +30,8 @@ from cardputer_mcp.continuation import (
     TicketError,
     Tickets,
 )
-from cardputer_mcp.models import ExecuteRequest, LeaseRequest, PrepareRequest
-from cardputer_mcp.store import Store
+from esp_device_broker.models import ExecuteRequest, LeaseRequest, PrepareRequest
+from esp_device_broker.store import Store
 
 FENCE_GAP = "DESIGN-REDESIGN §2.1-2: fence_seq is set only for tickets still unspent at parent end"
 

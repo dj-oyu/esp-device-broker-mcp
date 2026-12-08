@@ -1,8 +1,8 @@
-"""Static PowerShell contracts for Start-CardputerStack.ps1 (Broker + Web Console)."""
+"""Static PowerShell contracts for Start-BrokerStack.ps1 (Broker + Web Console)."""
 
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[1] / "Start-CardputerStack.ps1"
+SCRIPT = Path(__file__).resolve().parents[1] / "Start-BrokerStack.ps1"
 
 
 def source():
@@ -11,7 +11,7 @@ def source():
 
 def test_order_is_broker_then_webui_without_legacy_gui_or_gateway():
     text = source()
-    broker = text.index("Start-Cardputer.ps1') @arguments")
+    broker = text.index("Start-Broker.ps1') @arguments")
     webui = text.index("webui --config")
     assert broker < webui
     assert "Start-CardputerGui.ps1" not in text
@@ -23,7 +23,7 @@ def test_helper_console_gets_paths_only_and_drops_secrets():
     command = text.split("$helperCommand =", 1)[1].split("$encoded =", 1)[0]
     assert "TOKEN" not in command and "API_KEY" not in command
     assert "Remove-Item -LiteralPath (''Env:'' + $_.Name)" in command
-    assert "''CARDPUTER_*''" in command and "''OPENAI_*''" in command
+    assert "''BROKER_*''" in command and "''OPENAI_*''" in command
     assert command.index("Remove-Item") < command.index("webui --config")
     assert "--auth-source" not in command
 

@@ -338,7 +338,7 @@ def _job_files(state_dir: Path, live: set[str]) -> list[tuple[Path, str]]:
 
 def _package_version() -> str:
     try:
-        return version("cardputer-device-mcp")
+        return version("esp-device-broker-mcp")
     except PackageNotFoundError:
         return "unknown"
 

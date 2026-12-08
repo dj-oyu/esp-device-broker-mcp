@@ -10,20 +10,20 @@ from pathlib import Path
 import pytest
 from test_registry_http import registry_service as registry_service
 
-from cardputer_mcp.broker import BrokerError
-from cardputer_mcp.build_logs import BuildLogs
-from cardputer_mcp.client import call, connect
-from cardputer_mcp.config import BuildProject, SourceRepository
-from cardputer_mcp.models import (
+from esp_device_broker.broker import BrokerError
+from esp_device_broker.build_logs import BuildLogs
+from esp_device_broker.client import call, connect
+from esp_device_broker.config import BuildProject, SourceRepository
+from esp_device_broker.models import (
     AcquireRequest,
     CancelRequest,
     ExecuteRequest,
     Origin,
     PrepareRequest,
 )
-from cardputer_mcp.models import TestName as Action
-from cardputer_mcp.source_snapshot import SourceError
-from cardputer_mcp.store import Store
+from esp_device_broker.models import TestName as Action
+from esp_device_broker.source_snapshot import SourceError
+from esp_device_broker.store import Store
 
 
 def register(service, tmp_path):
@@ -345,7 +345,7 @@ async def test_source_pending_cleanup_refusal_is_durable_uncertainty(
         raise SourceError("source_download_failed")
 
     broker.firmware_source.snapshots.transport = failed_transport
-    from cardputer_mcp import source_snapshot as source_module
+    from esp_device_broker import source_snapshot as source_module
 
     def denied_cleanup(path):
         raise PermissionError("synthetic private cleanup detail " + str(path))
@@ -505,11 +505,11 @@ async def test_unconfirmed_output_release_retains_lock_reference_and_review(
 async def test_build_failure_result_survives_execution_timeline_and_gui(
     registry_service, tmp_path, monkeypatch, code
 ):
-    from cardputer_mcp.build_locations import BuildLocationError
-    from cardputer_mcp.firmware_build import FixedDiagnosticFailure
-    from cardputer_mcp.gui_timeline import TimelineSnapshot
-    from cardputer_mcp.operator_timeline import OperatorTimeline
-    from cardputer_mcp.plan_approval import PlanApprovals
+    from esp_device_broker.build_locations import BuildLocationError
+    from esp_device_broker.firmware_build import FixedDiagnosticFailure
+    from esp_device_broker.gui_timeline import TimelineSnapshot
+    from esp_device_broker.operator_timeline import OperatorTimeline
+    from esp_device_broker.plan_approval import PlanApprovals
 
     service = registry_service
     register(service, tmp_path)
@@ -544,9 +544,9 @@ async def test_source_build_lease_is_idempotent_expiry_blocks_execute_and_queue_
 ):
     from types import SimpleNamespace
 
-    import cardputer_mcp.operator_timeline as timeline_module
-    import cardputer_mcp.profile_jobs as module
-    from cardputer_mcp.plan_approval import PlanApprovals
+    import esp_device_broker.operator_timeline as timeline_module
+    import esp_device_broker.profile_jobs as module
+    from esp_device_broker.plan_approval import PlanApprovals
 
     service = registry_service
     register(service, tmp_path)
@@ -633,7 +633,7 @@ async def test_removed_diagnostic_build_options_are_refused(registry_service, tm
 async def test_build_diagnostic_persists_bounded_status_without_exception_text(
     registry_service, tmp_path, monkeypatch, known
 ):
-    from cardputer_mcp.firmware_build import FixedDiagnosticFailure
+    from esp_device_broker.firmware_build import FixedDiagnosticFailure
 
     service = registry_service
     register(service, tmp_path)

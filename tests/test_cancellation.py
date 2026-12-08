@@ -4,11 +4,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from cardputer_mcp import cancellation
-from cardputer_mcp.cancellation import DeviceStop, device_stop
-from cardputer_mcp.home_recovery import CancelHomeRecovery
-from cardputer_mcp.models import FLASH_TESTS, CancelDeviceRequest, CancelRequest
-from cardputer_mcp.models import TestName as Action
+from esp_device_broker import cancellation
+from esp_device_broker.cancellation import DeviceStop, device_stop
+from esp_device_broker.home_recovery import CancelHomeRecovery
+from esp_device_broker.models import FLASH_TESTS, CancelDeviceRequest, CancelRequest
+from esp_device_broker.models import TestName as Action
 
 RUNNING = [
     (Action.APP_SESSION.value, DeviceStop.APP_EVENT),

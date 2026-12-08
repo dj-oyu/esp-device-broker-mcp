@@ -6,10 +6,10 @@ import sys
 import threading
 from types import SimpleNamespace
 
-from cardputer_mcp import build_logs, store
-from cardputer_mcp.build_logs import BuildLogs
-from cardputer_mcp.console_logs import ConsoleOutput
-from cardputer_mcp.store import Store
+from esp_device_broker import build_logs, store
+from esp_device_broker.build_logs import BuildLogs
+from esp_device_broker.console_logs import ConsoleOutput
+from esp_device_broker.store import Store
 
 
 def test_console_uses_redacted_entries_and_throttles_progress_without_consuming_logs(monkeypatch):
@@ -95,7 +95,7 @@ def test_broken_diagnostic_callback_cannot_change_a_committed_job(tmp_path, monk
 
 def test_diagnostics_use_stderr_and_stdout_remains_json():
     script = (
-        "import json; from cardputer_mcp.console_logs import _CONSOLE, console_line; "
+        "import json; from esp_device_broker.console_logs import _CONSOLE, console_line; "
         "console_line('stdio-job', 'warning: sanitized diagnostic'); "
         "_CONSOLE._queue.join(); print(json.dumps({'jsonrpc': '2.0', 'id': 1, 'result': {}}))"
     )
@@ -109,7 +109,7 @@ def test_diagnostics_use_stderr_and_stdout_remains_json():
 
 def test_full_unread_stderr_pipe_cannot_hold_process_shutdown():
     script = (
-        "import json; from cardputer_mcp.console_logs import console_line; "
+        "import json; from esp_device_broker.console_logs import console_line; "
         "[console_line('pipe-job', 'warning: ' + 'x' * 2000) for _ in range(1000)]; "
         "print(json.dumps({'completed': True}))"
     )

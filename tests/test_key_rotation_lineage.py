@@ -10,19 +10,19 @@ from pathlib import Path
 import pytest
 from test_flash_policy import env as env
 
-from cardputer_mcp.broker import BrokerError
-from cardputer_mcp.flash_binding import prepare_binding
-from cardputer_mcp.key_registry import KeyRegistry
-from cardputer_mcp.models import (
+from esp_device_broker.broker import BrokerError
+from esp_device_broker.flash_binding import prepare_binding
+from esp_device_broker.key_registry import KeyRegistry
+from esp_device_broker.models import (
     AcquireRequest,
     ExecuteRequest,
     LeaseRequest,
     Origin,
     PrepareRequest,
 )
-from cardputer_mcp.models import TestName as Action
-from cardputer_mcp.registry_defaults import LiveKeyRegistry
-from cardputer_mcp.server import RequestAuth
+from esp_device_broker.models import TestName as Action
+from esp_device_broker.registry_defaults import LiveKeyRegistry
+from esp_device_broker.server import RequestAuth
 
 
 class Sources:

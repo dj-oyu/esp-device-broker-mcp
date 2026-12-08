@@ -9,12 +9,12 @@ import uvicorn
 from server_ready import LOG_LEVEL, wait_until_started
 from test_serial_backend import backend, config
 
-from cardputer_mcp.auth import AuthState
-from cardputer_mcp.broker import Broker
-from cardputer_mcp.client import call, connect
-from cardputer_mcp.config import Settings
-from cardputer_mcp.models import Origin
-from cardputer_mcp.server import create_app
+from esp_device_broker.auth import AuthState
+from esp_device_broker.broker import Broker
+from esp_device_broker.client import call, connect
+from esp_device_broker.config import Settings
+from esp_device_broker.models import Origin
+from esp_device_broker.server import create_app
 
 
 @pytest.fixture

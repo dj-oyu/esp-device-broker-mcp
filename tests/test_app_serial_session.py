@@ -4,12 +4,12 @@ import asyncio
 
 import pytest
 
-from cardputer_mcp.app_models import AppCommandRequest, AppSessionOptions
-from cardputer_mcp.app_sessions import AppFailure, AppSessions, MockLink
-from cardputer_mcp.app_wire import Op, Request
-from cardputer_mcp.config import SerialSettings
-from cardputer_mcp.ports import DeviceSelector, PortInfo
-from cardputer_mcp.serial_backend import SerialBackend
+from esp_device_broker.app_models import AppCommandRequest, AppSessionOptions
+from esp_device_broker.app_sessions import AppFailure, AppSessions, MockLink
+from esp_device_broker.app_wire import Op, Request
+from esp_device_broker.config import SerialSettings
+from esp_device_broker.ports import DeviceSelector, PortInfo
+from esp_device_broker.serial_backend import SerialBackend
 
 
 class FramedSyntheticSerial:

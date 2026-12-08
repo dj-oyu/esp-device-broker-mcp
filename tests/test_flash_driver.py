@@ -9,9 +9,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from test_serial_restart import STARTUP, FakePort, device
 
-from cardputer_mcp.flash_driver import NativeFlashDriver
-from cardputer_mcp.flash_lifecycle import FlashFailure
-from cardputer_mcp.serial_backend import SerialFailure, fingerprint
+from esp_device_broker.flash_driver import NativeFlashDriver
+from esp_device_broker.flash_lifecycle import FlashFailure
+from esp_device_broker.serial_backend import SerialFailure, fingerprint
 
 
 class HelloPort(FakePort):

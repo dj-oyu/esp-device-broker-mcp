@@ -9,12 +9,12 @@ from test_home_recovery import Clock, Port
 from test_registry_http import LOCAL
 from test_serial_http import serial_service as serial_service
 
-from cardputer_mcp.broker import digest_plan
-from cardputer_mcp.client import call, connect
-from cardputer_mcp.config import SerialSettings
-from cardputer_mcp.models import TestName as Action
-from cardputer_mcp.ports import PortInfo
-from cardputer_mcp.serial_backend import SerialBackend
+from esp_device_broker.broker import digest_plan
+from esp_device_broker.client import call, connect
+from esp_device_broker.config import SerialSettings
+from esp_device_broker.models import TestName as Action
+from esp_device_broker.ports import PortInfo
+from esp_device_broker.serial_backend import SerialBackend
 
 
 def seed_closed_derby_source(env, principal):

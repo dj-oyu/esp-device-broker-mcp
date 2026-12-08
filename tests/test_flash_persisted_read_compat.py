@@ -12,16 +12,16 @@ from pathlib import Path
 import pytest
 import test_flash_policy
 
-from cardputer_mcp.build_locations import (
+from esp_device_broker.build_locations import (
     BuildLocationError,
     build_directory,
     build_location,
     resolve_build_manifest,
 )
-from cardputer_mcp.flash_backup import BackupStore
-from cardputer_mcp.flash_lifecycle import BackupReceipt, FlashFailure
-from cardputer_mcp.flash_lkg_store import FirmwareSnapshots
-from cardputer_mcp.models import TestName as Action
+from esp_device_broker.flash_backup import BackupStore
+from esp_device_broker.flash_lifecycle import BackupReceipt, FlashFailure
+from esp_device_broker.flash_lkg_store import FirmwareSnapshots
+from esp_device_broker.models import TestName as Action
 
 # Reuse the real-broker/fake-driver fixture (prior backup + flashed LKG).
 env = test_flash_policy.env

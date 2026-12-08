@@ -5,9 +5,9 @@ import asyncio
 import pytest
 from test_continuation import Clock, request, run_job, running, work_session
 
-from cardputer_mcp.broker import BrokerError, digest_plan
-from cardputer_mcp.models import ExecuteRequest, LeaseRequest, PrepareRequest
-from cardputer_mcp.models import TestName as Action
+from esp_device_broker.broker import BrokerError, digest_plan
+from esp_device_broker.models import ExecuteRequest, LeaseRequest, PrepareRequest
+from esp_device_broker.models import TestName as Action
 
 
 def fake_parent(broker, principal, job_id, state="running"):

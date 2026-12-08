@@ -14,12 +14,12 @@ import httpx2
 import pytest
 from test_serial_observation import STARTUP, collected, device
 
-from cardputer_mcp import server as server_module
-from cardputer_mcp.auth import AuthState
-from cardputer_mcp.broker import Broker, BrokerError, digest_plan
-from cardputer_mcp.config import Settings
-from cardputer_mcp.key_registry import KeyRegistry
-from cardputer_mcp.models import (
+from esp_device_broker import server as server_module
+from esp_device_broker.auth import AuthState
+from esp_device_broker.broker import Broker, BrokerError, digest_plan
+from esp_device_broker.config import Settings
+from esp_device_broker.key_registry import KeyRegistry
+from esp_device_broker.models import (
     AcquireRequest,
     CreateWorkSessionRequest,
     ExecuteRequest,
@@ -29,10 +29,10 @@ from cardputer_mcp.models import (
     PrepareRequest,
     RequestDeviceRequest,
 )
-from cardputer_mcp.models import TestName as Action
-from cardputer_mcp.operator_timeline import OperatorTimeline
-from cardputer_mcp.plan_approval import PlanApprovals
-from cardputer_mcp.server import create_app
+from esp_device_broker.models import TestName as Action
+from esp_device_broker.operator_timeline import OperatorTimeline
+from esp_device_broker.plan_approval import PlanApprovals
+from esp_device_broker.server import create_app
 
 LOCAL = "a" * 64
 REMOTE = "b" * 64

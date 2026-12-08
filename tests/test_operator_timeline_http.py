@@ -3,8 +3,8 @@
 import httpx2
 from test_registry_http import registry_service as registry_service
 
-from cardputer_mcp.client import connect
-from cardputer_mcp.models import Origin
+from esp_device_broker.client import connect
+from esp_device_broker.models import Origin
 
 
 async def test_timeline_route_is_local_operator_only_and_never_an_mcp_tool(registry_service):

@@ -11,16 +11,16 @@ import json
 import pytest
 import test_flash_policy
 
-from cardputer_mcp.broker import BrokerError
-from cardputer_mcp.flash_lifecycle import FlashFailure
-from cardputer_mcp.flash_lkg_models import (
+from esp_device_broker.broker import BrokerError
+from esp_device_broker.flash_lifecycle import FlashFailure
+from esp_device_broker.flash_lkg_models import (
     LkgEnvelope,
     LkgMetadata,
     bound_lkg_metadata,
     lkg_compat,
 )
-from cardputer_mcp.flash_lkg_store import FirmwareSnapshots
-from cardputer_mcp.models import TestName as Action
+from esp_device_broker.flash_lkg_store import FirmwareSnapshots
+from esp_device_broker.models import TestName as Action
 
 env = test_flash_policy.env
 

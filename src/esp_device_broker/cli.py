@@ -71,9 +71,9 @@ def output(value: Any) -> None:
 
 def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(
-        description="Single-owner Cardputer MCP (mock default, opt-in serial)"
+        description="ESP Device Broker MCP (mock default, opt-in serial)"
     )
-    root.add_argument("--version", action="version", version=version("cardputer-device-mcp"))
+    root.add_argument("--version", action="version", version=version("esp-device-broker-mcp"))
     root.add_argument("--url", default=DEFAULT_BROKER_URL)
     root.add_argument(
         "--auth-source", choices=("none", "environment", "file", "key-environment"), default="none"
@@ -146,7 +146,7 @@ def parser() -> argparse.ArgumentParser:
         work = sub.add_parser(work_name)
         work.add_argument(
             "--resume-env",
-            default="CARDPUTER_WORK_RESUME_TOKEN",
+            default="BROKER_WORK_RESUME_TOKEN",
             help="Process variable holding the private resume token",
         )
         if work_name == "work-request":

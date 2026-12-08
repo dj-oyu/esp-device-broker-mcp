@@ -4,19 +4,19 @@ from pathlib import Path
 
 import pytest
 
-from cardputer_mcp.app_wire import Result
-from cardputer_mcp.broker import BrokerError
-from cardputer_mcp.public_errors import to_public
-from cardputer_mcp.public_reasons import (
+from esp_device_broker.app_wire import Result
+from esp_device_broker.broker import BrokerError
+from esp_device_broker.public_errors import to_public
+from esp_device_broker.public_reasons import (
     BROKER_REASON_CODES,
     PUBLIC_REASON_CODES,
     SUPPRESSED_REASON_CODES,
     public_reason,
 )
-from cardputer_mcp.source_snapshot import SourceError
-from cardputer_mcp.surface import _result
+from esp_device_broker.source_snapshot import SourceError
+from esp_device_broker.surface import _result
 
-SOURCE = Path(__file__).resolve().parents[1] / "src" / "cardputer_mcp"
+SOURCE = Path(__file__).resolve().parents[1] / "src" / "esp_device_broker"
 # Modules on the MCP request path whose ValueError text can reach _result().
 REQUEST_PATH_MODULES = (
     "backend",

@@ -34,14 +34,14 @@ from test_device_observation_integration import (
 from test_device_observation_integration import unavailable as no_ram_report
 from test_serial_restart import device, disconnect_to, identity, observed
 
-from cardputer_mcp import server as server_module
-from cardputer_mcp.auth import AuthState
-from cardputer_mcp.backend import BackendResult
-from cardputer_mcp.broker import Broker, BrokerError, digest_plan
-from cardputer_mcp.config import Settings
-from cardputer_mcp.device_observation import DeviceLogCollector
-from cardputer_mcp.key_registry import KeyRegistry
-from cardputer_mcp.models import (
+from esp_device_broker import server as server_module
+from esp_device_broker.auth import AuthState
+from esp_device_broker.backend import BackendResult
+from esp_device_broker.broker import Broker, BrokerError, digest_plan
+from esp_device_broker.config import Settings
+from esp_device_broker.device_observation import DeviceLogCollector
+from esp_device_broker.key_registry import KeyRegistry
+from esp_device_broker.models import (
     AcquireRequest,
     CancelRequest,
     CloseWorkSessionRequest,
@@ -50,10 +50,10 @@ from cardputer_mcp.models import (
     Origin,
     PrepareRequest,
 )
-from cardputer_mcp.models import TestName as Action
-from cardputer_mcp.operator_timeline import OperatorTimeline
-from cardputer_mcp.plan_approval import PlanApprovals
-from cardputer_mcp.server import create_app
+from esp_device_broker.models import TestName as Action
+from esp_device_broker.operator_timeline import OperatorTimeline
+from esp_device_broker.plan_approval import PlanApprovals
+from esp_device_broker.server import create_app
 
 JOB = "restart-report"
 RESULT = "restart_observation_completed_unverified"

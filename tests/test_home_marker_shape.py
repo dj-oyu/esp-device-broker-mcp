@@ -5,8 +5,8 @@ import json
 import pytest
 from test_serial_diagnostics_review import make_reader
 
-from cardputer_mcp.serial_backend import SerialFailure
-from cardputer_mcp.serial_diagnostics import ReceiveDiagnostics, sanitize_receive_summary
+from esp_device_broker.serial_backend import SerialFailure
+from esp_device_broker.serial_diagnostics import ReceiveDiagnostics, sanitize_receive_summary
 
 
 def summary(raw=b"I (1) shell: HOME_READY ", *, partial=False):

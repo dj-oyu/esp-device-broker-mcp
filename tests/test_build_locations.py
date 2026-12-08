@@ -7,7 +7,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from cardputer_mcp.build_locations import (
+from esp_device_broker.build_locations import (
     BuildLocationError,
     build_directory,
     build_location,
@@ -85,7 +85,7 @@ class BuildLocationTests(unittest.TestCase):
             from filelock import FileLock, Timeout
         except ModuleNotFoundError as error:
             self.skipTest(str(error))
-        from cardputer_mcp.build_locations import slot_lock_path
+        from esp_device_broker.build_locations import slot_lock_path
 
         path = slot_lock_path(self.state, self.output, self.fp, self.env)
         path.parent.mkdir(parents=True)
@@ -99,7 +99,7 @@ class BuildLocationTests(unittest.TestCase):
 
 class BuildSlotOwnershipTests(unittest.TestCase):
     def test_uncertain_process_keeps_slot_lock(self):
-        from cardputer_mcp.firmware_build import FirmwareBuild
+        from esp_device_broker.firmware_build import FirmwareBuild
 
         builder = FirmwareBuild(SimpleNamespace())
         lock = SimpleNamespace(released=False, is_locked=True)
@@ -122,7 +122,7 @@ class BuildSlotOwnershipTests(unittest.TestCase):
         self.assertIs(builder._build_lock, lock)
 
     def test_confirmed_stop_releases_slot_after_failure(self):
-        from cardputer_mcp.firmware_build import FirmwareBuild
+        from esp_device_broker.firmware_build import FirmwareBuild
 
         builder = FirmwareBuild(SimpleNamespace())
         lock = SimpleNamespace(released=False, is_locked=True)

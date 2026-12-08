@@ -5,8 +5,8 @@ import json
 import pytest
 from test_flash_policy import env as env
 
-from cardputer_mcp.broker import BrokerError
-from cardputer_mcp.flash_binding import live_binding, prepare_binding, validate_binding
+from esp_device_broker.broker import BrokerError
+from esp_device_broker.flash_binding import live_binding, prepare_binding, validate_binding
 
 
 @pytest.mark.parametrize("mutation", ["receipt", "fetch_plan", "build_plan", "project"])

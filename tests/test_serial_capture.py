@@ -6,12 +6,12 @@ from collections import deque
 
 import pytest
 
-from cardputer_mcp.backend import BackendResult
-from cardputer_mcp.capture import HEIGHT, WIDTH
-from cardputer_mcp.config import SerialSettings
-from cardputer_mcp.models import TestName as Action
-from cardputer_mcp.ports import DeviceSelector, PortInfo
-from cardputer_mcp.serial_backend import Reader, SerialBackend, SerialFailure
+from esp_device_broker.backend import BackendResult
+from esp_device_broker.capture import HEIGHT, WIDTH
+from esp_device_broker.config import SerialSettings
+from esp_device_broker.models import TestName as Action
+from esp_device_broker.ports import DeviceSelector, PortInfo
+from esp_device_broker.serial_backend import Reader, SerialBackend, SerialFailure
 
 
 def frame() -> bytes:

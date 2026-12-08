@@ -13,11 +13,11 @@ from typing import Any
 
 import pytest
 
-from cardputer_mcp.backend import BackendResult, MockBackend
-from cardputer_mcp.broker import Broker, BrokerError
-from cardputer_mcp.capture import mock_image
-from cardputer_mcp.config import Settings
-from cardputer_mcp.models import (
+from esp_device_broker.backend import BackendResult, MockBackend
+from esp_device_broker.broker import Broker, BrokerError
+from esp_device_broker.capture import mock_image
+from esp_device_broker.config import Settings
+from esp_device_broker.models import (
     AcquireRequest,
     CancelRequest,
     ExecuteRequest,
@@ -26,8 +26,8 @@ from cardputer_mcp.models import (
     Origin,
     PrepareRequest,
 )
-from cardputer_mcp.models import TestName as DeviceTest
-from cardputer_mcp.store import Store
+from esp_device_broker.models import TestName as DeviceTest
+from esp_device_broker.store import Store
 
 PRINCIPAL = "synthetic-capture-owner"
 
@@ -531,7 +531,7 @@ async def test_capture_tampered_durable_copy_is_never_served(tmp_path: Path) -> 
 def test_capture_store_prunes_oldest_beyond_caps(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from cardputer_mcp import capture_store
+    from esp_device_broker import capture_store
 
     monkeypatch.setattr(capture_store, "MAX_CAPTURES", 2)
     store = capture_store.CaptureStore(tmp_path / "captures")

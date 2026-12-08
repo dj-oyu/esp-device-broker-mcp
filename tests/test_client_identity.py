@@ -4,7 +4,7 @@ import json
 
 from test_authenticated_mock import LOCAL, REMOTE, authenticated_mock  # noqa: F401
 
-from cardputer_mcp.client import call, connect
+from esp_device_broker.client import call, connect
 
 
 async def test_identity_reports_request_principal_without_acquiring(authenticated_mock):  # noqa: F811

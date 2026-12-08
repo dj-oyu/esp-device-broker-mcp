@@ -12,15 +12,15 @@ from dataclasses import asdict
 
 import pytest
 
-from cardputer_mcp.broker import digest_plan
-from cardputer_mcp.firmware_flash import (
+from esp_device_broker.broker import digest_plan
+from esp_device_broker.firmware_flash import (
     FLASH_EFFECTS,
     FLASH_STAGES,
     operation_from_plan,
     validate_flash_plan,
 )
-from cardputer_mcp.flash_lifecycle import OperationPlan
-from cardputer_mcp.store import Store
+from esp_device_broker.flash_lifecycle import OperationPlan
+from esp_device_broker.store import Store
 
 FLASH_EFFECTS_SHA256 = "5a883b8a4a3e22b4308c209ff9e3186d7ac77c267d6cda8a19bf719e1f011313"
 SAMPLE_OPERATION_DIGEST = "6ff7638e4c91797d6caab8ce03510bcc0345f97f131e32585459fc1a968ec0d5"

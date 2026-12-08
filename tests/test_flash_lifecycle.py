@@ -7,13 +7,13 @@ from dataclasses import replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from cardputer_mcp.flash_lifecycle import (
+from esp_device_broker.flash_lifecycle import (
     FlashFailure,
     FlashLifecycle,
     OperationPlan,
     SecurityReceipt,
 )
-from cardputer_mcp.flash_manifest import FlashBundle, FlashSegment
+from esp_device_broker.flash_manifest import FlashBundle, FlashSegment
 
 
 class FakeDriver:

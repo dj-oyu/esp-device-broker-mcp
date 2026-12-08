@@ -325,7 +325,7 @@ def _declared_field(name: str) -> bool:
     while stack:
         model = stack.pop()
         stack.extend(model.__subclasses__())
-        if model.__module__.startswith("cardputer_mcp.") and name in model.model_fields:
+        if model.__module__.startswith("esp_device_broker.") and name in model.model_fields:
             return True
     return False
 

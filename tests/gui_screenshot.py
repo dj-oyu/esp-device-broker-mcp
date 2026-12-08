@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 def save_mock_window(root, name):
-    folder = os.environ.get("CARDPUTER_GUI_SCREENSHOTS")
+    folder = os.environ.get("BROKER_GUI_SCREENSHOTS")
     if not folder or sys.platform != "win32":
         return
     from ctypes import wintypes

@@ -2,8 +2,8 @@
 
 import unittest
 
-from cardputer_mcp.device_faults import fault_category
-from cardputer_mcp.job_outcome import review_summary
+from esp_device_broker.device_faults import fault_category
+from esp_device_broker.job_outcome import review_summary
 
 
 class DeviceFaultTests(unittest.TestCase):

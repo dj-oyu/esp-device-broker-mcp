@@ -21,25 +21,25 @@ from test_flash_lease_renewal import setup as flash_setup
 from test_flash_policy import env as env
 from test_stage05_cancellation import promote_waiting_job, until_running
 
-from cardputer_mcp.backend import DeviceOperationFailure, MockBackend
-from cardputer_mcp.broker import BrokerError, ExecutionIntent, WorkSession
-from cardputer_mcp.device_failure_outcome import (
+from esp_device_broker.backend import DeviceOperationFailure, MockBackend
+from esp_device_broker.broker import BrokerError, ExecutionIntent, WorkSession
+from esp_device_broker.device_failure_outcome import (
     HOME_RECOVERY_SOURCE_FAILURES,
     UNCERTAIN_CODES,
     FailureEvidence,
     classify,
 )
-from cardputer_mcp.flash_lifecycle import FlashFailure
-from cardputer_mcp.home_recovery import CAPTURE_FAILURES
-from cardputer_mcp.lease_manager import LeaseManager, Session
-from cardputer_mcp.models import (
+from esp_device_broker.flash_lifecycle import FlashFailure
+from esp_device_broker.home_recovery import CAPTURE_FAILURES
+from esp_device_broker.lease_manager import LeaseManager, Session
+from esp_device_broker.models import (
     AcquireRequest,
     CancelRequest,
     ExecuteRequest,
     Origin,
     PrepareRequest,
 )
-from cardputer_mcp.models import TestName as Action
+from esp_device_broker.models import TestName as Action
 
 # --- 1. classification table (pure) ------------------------------------------------------
 
@@ -77,8 +77,8 @@ def test_revoke_marks_and_never_extends(deadline, until, expected):
 
 
 def binding(tmp_path, *, work_state=None):
-    from cardputer_mcp.broker import Broker
-    from cardputer_mcp.config import Settings
+    from esp_device_broker.broker import Broker
+    from esp_device_broker.config import Settings
 
     clock = Clock()
     broker = Broker(
@@ -184,8 +184,8 @@ async def gated(tmp_path):
     clock = Clock()
     backend = MockBackend(0.001)
     backend.gate = asyncio.Event()
-    from cardputer_mcp.broker import Broker
-    from cardputer_mcp.config import Settings
+    from esp_device_broker.broker import Broker
+    from esp_device_broker.config import Settings
 
     broker = Broker(
         Settings(state_dir=tmp_path / "state"),
@@ -362,8 +362,8 @@ class FailingBackend(MockBackend):
     ],
 )
 async def test_device_failure_outcome_through_the_broker(tmp_path, close, kind, code):
-    from cardputer_mcp.broker import Broker
-    from cardputer_mcp.config import Settings
+    from esp_device_broker.broker import Broker
+    from esp_device_broker.config import Settings
 
     backend = FailingBackend(code, close)
     broker = Broker(

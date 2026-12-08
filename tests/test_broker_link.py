@@ -7,7 +7,7 @@ consolidating their parsing cannot silently widen or narrow any of them.
 
 import pytest
 
-from cardputer_mcp import (
+from esp_device_broker import (
     broker_link,
     client,
     client_environment,
@@ -115,7 +115,7 @@ def _outcome(validate, url):
 
 
 def _client_environment(url: str) -> object:
-    data = f"MCP_AUTH_TOKEN={KEY}\nCARDPUTER_BROKER_URL={url}\n".encode()
+    data = f"MCP_AUTH_TOKEN={KEY}\nBROKER_URL={url}\n".encode()
     return client_environment._parse(data).url
 
 

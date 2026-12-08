@@ -4,10 +4,10 @@ import pytest
 from pydantic import ValidationError
 from surface_harness import REMOTE, serve
 
-from cardputer_mcp.build_logs import BuildLogs
-from cardputer_mcp.client import call, connect
-from cardputer_mcp.job_logs import JobLogStore, attach
-from cardputer_mcp.models import BuildLogRequest, LogCursor
+from esp_device_broker.build_logs import BuildLogs
+from esp_device_broker.client import call, connect
+from esp_device_broker.job_logs import JobLogStore, attach
+from esp_device_broker.models import BuildLogRequest, LogCursor
 
 LINES = 30  # every 10th line is an error, so the filtered read selects 3 + context
 

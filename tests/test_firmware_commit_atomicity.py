@@ -7,7 +7,7 @@ firmware_lkg pointer exactly as they were. No device IO.
 
 import pytest
 
-from cardputer_mcp.store import Store
+from esp_device_broker.store import Store
 
 PROMOTION = dict(
     device_id="fixture",

@@ -8,15 +8,15 @@ from unittest.mock import patch
 
 from test_source_lifecycle import CacheFixture
 
-from cardputer_mcp.source_snapshot import LIMITS, SourceError
+from esp_device_broker.source_snapshot import LIMITS, SourceError
 
 
 class RotationTransactionTests(CacheFixture, unittest.TestCase):
     def setUp(self):
         self.setup_cache()
-        self.enterContext(patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=1))
+        self.enterContext(patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=1))
         for module in ("source_snapshot", "source_payloads"):
-            self.enterContext(patch(f"cardputer_mcp.{module}.EVIDENCE_SNAPSHOTS", 3))
+            self.enterContext(patch(f"esp_device_broker.{module}.EVIDENCE_SNAPSHOTS", 3))
         self.first = self.fill(3)
 
     def receipts(self):
@@ -37,7 +37,7 @@ class RotationTransactionTests(CacheFixture, unittest.TestCase):
     def test_later_low_disk_with_available_payload_capacity_preserves_receipts(self):
         before = self.receipts()
         with (
-            patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=2),
+            patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=2),
             patch("shutil.disk_usage", return_value=SimpleNamespace(free=0)),
             self.assertRaisesRegex(SourceError, "source_disk_reserve_required"),
         ):
@@ -68,7 +68,7 @@ class RotationTransactionTests(CacheFixture, unittest.TestCase):
                 "shutil.disk_usage",
                 side_effect=[SimpleNamespace(free=10**12), SimpleNamespace(free=0)],
             ),
-            patch("cardputer_mcp.source_payloads.rotate_evidence") as rotate,
+            patch("esp_device_broker.source_payloads.rotate_evidence") as rotate,
             self.assertRaisesRegex(SourceError, "source_disk_reserve_required"),
         ):
             self.fetch(4)
@@ -86,7 +86,7 @@ class RotationTransactionTests(CacheFixture, unittest.TestCase):
 
         with (
             patch.object(Path, "open", fail_reservation),
-            patch("cardputer_mcp.source_payloads.rotate_evidence") as rotate,
+            patch("esp_device_broker.source_payloads.rotate_evidence") as rotate,
             self.assertRaisesRegex(SourceError, "source_fetch_failed"),
         ):
             self.fetch(4)
@@ -97,7 +97,7 @@ class RotationTransactionTests(CacheFixture, unittest.TestCase):
         before = self.receipts()
         with (
             patch(
-                "cardputer_mcp.source_snapshot.RepositoryArchives.fetch",
+                "esp_device_broker.source_snapshot.RepositoryArchives.fetch",
                 side_effect=SourceError("source_fetch_interrupted"),
             ),
             self.assertRaisesRegex(SourceError, "source_fetch_interrupted"),
@@ -120,8 +120,8 @@ class RotationTransactionTests(CacheFixture, unittest.TestCase):
             return original(path, *args, **kwargs)
 
         with (
-            patch("cardputer_mcp.source_payloads.EVIDENCE_SNAPSHOTS", 2),
-            patch("cardputer_mcp.source_snapshot.EVIDENCE_SNAPSHOTS", 2),
+            patch("esp_device_broker.source_payloads.EVIDENCE_SNAPSHOTS", 2),
+            patch("esp_device_broker.source_snapshot.EVIDENCE_SNAPSHOTS", 2),
             patch("shutil.rmtree", fail_second),
             self.assertRaisesRegex(SourceError, "source_cleanup_unconfirmed"),
         ):
@@ -142,8 +142,8 @@ class RotationTransactionTests(CacheFixture, unittest.TestCase):
                 cancelled = True
 
         with (
-            patch("cardputer_mcp.source_payloads.EVIDENCE_SNAPSHOTS", 2),
-            patch("cardputer_mcp.source_snapshot.EVIDENCE_SNAPSHOTS", 2),
+            patch("esp_device_broker.source_payloads.EVIDENCE_SNAPSHOTS", 2),
+            patch("esp_device_broker.source_snapshot.EVIDENCE_SNAPSHOTS", 2),
             patch("shutil.rmtree", cancel_after_removal),
             self.assertRaisesRegex(SourceError, "source_fetch_interrupted"),
         ):
@@ -162,7 +162,7 @@ class RotationTransactionTests(CacheFixture, unittest.TestCase):
             raise SourceError("source_fetch_interrupted")
 
         with (
-            patch("cardputer_mcp.source_snapshot.RepositoryArchives.fetch", replace_and_fail),
+            patch("esp_device_broker.source_snapshot.RepositoryArchives.fetch", replace_and_fail),
             self.assertRaisesRegex(SourceError, "source_cleanup_unconfirmed"),
         ):
             self.fetch(4)
@@ -201,8 +201,8 @@ class RotationTransactionTests(CacheFixture, unittest.TestCase):
                 protected.update(before)
 
         with (
-            patch("cardputer_mcp.source_payloads.EVIDENCE_SNAPSHOTS", 2),
-            patch("cardputer_mcp.source_snapshot.EVIDENCE_SNAPSHOTS", 2),
+            patch("esp_device_broker.source_payloads.EVIDENCE_SNAPSHOTS", 2),
+            patch("esp_device_broker.source_snapshot.EVIDENCE_SNAPSHOTS", 2),
             patch("shutil.rmtree", protect_after_removal),
             patch.object(
                 self.snapshots, "retention", lambda: evidence() | {"protected": protected}

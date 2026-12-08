@@ -40,15 +40,15 @@ _ENV_KEYS = frozenset(
         "TEMP",
         "TMP",
         "COMSPEC",
-        "CARDPUTER_TUNNEL_API_KEY",
-        "CARDPUTER_TUNNEL_BEARER",
+        "BROKER_TUNNEL_API_KEY",
+        "BROKER_TUNNEL_BEARER",
     }
 )
-_SECRET_KEYS = frozenset({"CARDPUTER_TUNNEL_API_KEY", "CARDPUTER_TUNNEL_BEARER"})
+_SECRET_KEYS = frozenset({"BROKER_TUNNEL_API_KEY", "BROKER_TUNNEL_BEARER"})
 _CREDENTIAL_ARGUMENTS = {
-    "--control-plane.api-key": "env:CARDPUTER_TUNNEL_API_KEY",
-    "--mcp.extra-headers": "Authorization: env:CARDPUTER_TUNNEL_BEARER",
-    "--mcp.discovery-extra-headers": "Authorization: env:CARDPUTER_TUNNEL_BEARER",
+    "--control-plane.api-key": "env:BROKER_TUNNEL_API_KEY",
+    "--mcp.extra-headers": "Authorization: env:BROKER_TUNNEL_BEARER",
+    "--mcp.discovery-extra-headers": "Authorization: env:BROKER_TUNNEL_BEARER",
 }
 _TERMINATED_EXIT_CODE = 1
 # Executable file names a caller may launch; the caller still pins the exact path.

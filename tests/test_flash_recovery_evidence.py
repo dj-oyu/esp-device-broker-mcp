@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from cardputer_mcp.job_reads import flash_recovery_evidence
+from esp_device_broker.job_reads import flash_recovery_evidence
 
 H1, H2, H3 = "a" * 64, "b" * 64, "c" * 64
 

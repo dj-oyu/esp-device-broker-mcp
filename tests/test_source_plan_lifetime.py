@@ -7,13 +7,13 @@ from unittest.mock import patch
 import pytest
 from test_source_history_retention import HistoryFixture
 
-from cardputer_mcp.broker import Broker, BrokerError, digest_plan
-from cardputer_mcp.config import Settings
-from cardputer_mcp.models import AcquireRequest, ExecuteRequest, LeaseRequest, Origin, RenewRequest
-from cardputer_mcp.source_payloads import _reclaim
-from cardputer_mcp.source_resources import resource_report
-from cardputer_mcp.source_retention import retention_evidence
-from cardputer_mcp.source_snapshot import SourceError
+from esp_device_broker.broker import Broker, BrokerError, digest_plan
+from esp_device_broker.config import Settings
+from esp_device_broker.models import AcquireRequest, ExecuteRequest, LeaseRequest, Origin, RenewRequest
+from esp_device_broker.source_payloads import _reclaim
+from esp_device_broker.source_resources import resource_report
+from esp_device_broker.source_retention import retention_evidence
+from esp_device_broker.source_snapshot import SourceError
 
 
 class SourcePlanLifetimeTests(HistoryFixture, unittest.TestCase):
@@ -56,7 +56,7 @@ class SourcePlanLifetimeTests(HistoryFixture, unittest.TestCase):
         self.assertEqual(report["reclamation_candidate_payloads"], 1)
         self.assertNotIn(self.old["source_receipt"], json.dumps(report))
         self.assertNotIn("abandoned", json.dumps(report))
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=2):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=2):
             self.fetch(3)
         self.assertFalse(self.payload(self.old).exists())
         self.assertEqual((self.payload(self.old).parent / "receipt.json").read_bytes(), original)
@@ -123,7 +123,7 @@ class SourcePlanLifetimeTests(HistoryFixture, unittest.TestCase):
         self.assertTrue(self.evidence()["complete"])
         for number in range(21):
             self.request(f"extra-{number}", "released", f"request-{number}")
-        with patch("cardputer_mcp.source_retention.REFERENCE_LIMIT", 20):
+        with patch("esp_device_broker.source_retention.REFERENCE_LIMIT", 20):
             self.assertFalse(self.evidence()["complete"])
 
 

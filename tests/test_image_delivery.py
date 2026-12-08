@@ -15,10 +15,10 @@ from test_capture_http import assert_image, assert_unavailable, capture, read_ca
 from test_registry_http import LOCAL, REMOTE, RegistryService
 from test_registry_http import registry_service as registry_service
 
-from cardputer_mcp import server as server_module
-from cardputer_mcp.broker import Broker, BrokerError
-from cardputer_mcp.client import call, connect
-from cardputer_mcp.models import LogRequest, Origin
+from esp_device_broker import server as server_module
+from esp_device_broker.broker import Broker, BrokerError
+from esp_device_broker.client import call, connect
+from esp_device_broker.models import LogRequest, Origin
 
 
 async def completed_preview(broker: Broker, job_id: str = "review") -> dict[str, Any]:

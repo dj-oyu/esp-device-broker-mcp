@@ -2,8 +2,8 @@
 
 import pytest
 
-from cardputer_mcp.broker_types import WorkSession
-from cardputer_mcp.lease_manager import MultiDeviceLeaseManager, Session
+from esp_device_broker.broker_types import WorkSession
+from esp_device_broker.lease_manager import MultiDeviceLeaseManager, Session
 
 
 def test_one_work_session_holds_concurrent_leases_across_multiple_devices():

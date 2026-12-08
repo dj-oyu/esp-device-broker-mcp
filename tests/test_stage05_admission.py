@@ -14,15 +14,15 @@ import json
 import pytest
 from test_pending_execution import prepare, running, submit
 
-import cardputer_mcp.broker_worker as broker_worker_module
-from cardputer_mcp import cancellation, operator_review, resource_recheck
-from cardputer_mcp.broker import Broker, BrokerError
-from cardputer_mcp.continuation import Deferred, Tickets
-from cardputer_mcp.job_ledger import JobLedger
-from cardputer_mcp.lease_manager import LeaseManager
-from cardputer_mcp.models import LogRequest
-from cardputer_mcp.models import TestName as Action
-from cardputer_mcp.store import Store
+import esp_device_broker.broker_worker as broker_worker_module
+from esp_device_broker import cancellation, operator_review, resource_recheck
+from esp_device_broker.broker import Broker, BrokerError
+from esp_device_broker.continuation import Deferred, Tickets
+from esp_device_broker.job_ledger import JobLedger
+from esp_device_broker.lease_manager import LeaseManager
+from esp_device_broker.models import LogRequest
+from esp_device_broker.models import TestName as Action
+from esp_device_broker.store import Store
 
 JOB = "submitted"
 

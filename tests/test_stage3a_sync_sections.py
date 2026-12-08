@@ -13,12 +13,12 @@ from pathlib import Path
 
 import pytest
 
-import cardputer_mcp.broker as broker_module
-import cardputer_mcp.broker_worker as broker_worker_module
-import cardputer_mcp.job_kinds as job_kinds
-from cardputer_mcp.broker import Broker
-from cardputer_mcp.job_kinds import JOB_KINDS, kind_for
-from cardputer_mcp.models import TestName as Action
+import esp_device_broker.broker as broker_module
+import esp_device_broker.broker_worker as broker_worker_module
+import esp_device_broker.job_kinds as job_kinds
+from esp_device_broker.broker import Broker
+from esp_device_broker.job_kinds import JOB_KINDS, kind_for
+from esp_device_broker.models import TestName as Action
 
 MODULES = (broker_worker_module, job_kinds)
 # Sections that must exist and be marked; the scan below also covers every other

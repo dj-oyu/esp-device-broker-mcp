@@ -13,10 +13,10 @@ import time
 import pytest
 import test_flash_policy
 
-from cardputer_mcp import firmware_flash
-from cardputer_mcp.broker import BrokerError
-from cardputer_mcp.models import ExecuteRequest, LeaseRequest
-from cardputer_mcp.offload_io import IOMemo, IOPending, complete, offload, pure_io
+from esp_device_broker import firmware_flash
+from esp_device_broker.broker import BrokerError
+from esp_device_broker.models import ExecuteRequest, LeaseRequest
+from esp_device_broker.offload_io import IOMemo, IOPending, complete, offload, pure_io
 
 env = test_flash_policy.env
 

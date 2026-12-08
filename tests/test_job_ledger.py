@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-import cardputer_mcp
-from cardputer_mcp.job_ledger import STATES, TERMINAL, TRANSITIONS, JobLedger, allowed
-from cardputer_mcp.store import Store
+import esp_device_broker
+from esp_device_broker.job_ledger import STATES, TERMINAL, TRANSITIONS, JobLedger, allowed
+from esp_device_broker.store import Store
 
 PAIRS = [(source, target) for source in STATES for target in STATES]
 EXPECTED_TABLE = {
@@ -196,7 +196,7 @@ def test_ledger_methods_are_synchronous():
 
 def test_runtime_code_writes_job_state_only_through_the_ledger():
     """`Store.set_job` stays as a test fixture; runtime modules never call it."""
-    package = Path(cardputer_mcp.__file__).parent
+    package = Path(esp_device_broker.__file__).parent
     offenders = []
     for path in sorted(package.rglob("*.py")):
         text = path.read_text(encoding="utf-8")

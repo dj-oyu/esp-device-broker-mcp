@@ -5,7 +5,7 @@ import json
 import pytest
 from test_http_diagnostics import BASE_HEADERS, MARKER, invoke, should_not_run
 
-from cardputer_mcp.http_diagnostics import (
+from esp_device_broker.http_diagnostics import (
     CONTEXT_FORWARDING_NAMES,
     FORWARDING_NAMES,
     DenialReason,
@@ -13,8 +13,8 @@ from cardputer_mcp.http_diagnostics import (
     parse_request_context,
     request_context,
 )
-from cardputer_mcp.models import Origin
-from cardputer_mcp.server import LoopbackOnly, Principal, TunnelIngress
+from esp_device_broker.models import Origin
+from esp_device_broker.server import LoopbackOnly, Principal, TunnelIngress
 
 
 def context(headers=None, **extra):

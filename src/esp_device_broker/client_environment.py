@@ -2,8 +2,8 @@
 
 Grammar: UTF-8 (an initial BOM is allowed), LF or CRLF lines, blank lines and
 whole-line ``#`` comments. Assignments have no whitespace or quoting:
-``CARDPUTER_CLIENT_KEY=cpk_<32 lowercase hex>.<64 lowercase hex>`` is required;
-``CARDPUTER_BROKER_URL=http://127.0.0.1:<1024..65535>/mcp`` is optional.
+``MCP_AUTH_TOKEN=cpk_<32 lowercase hex>.<64 lowercase hex>`` is required;
+``BROKER_URL=http://127.0.0.1:<1024..65535>/mcp`` is optional.
 No other keys, duplicates, inline comments, escapes, expansion or shell syntax
 are accepted. Nothing is read from or written to the process environment.
 
@@ -40,7 +40,7 @@ _MAX_BYTES = 8192
 _DEFAULT_URL = "http://127.0.0.1:8765/mcp"
 _KEY = re.compile(r"cpk_[a-f0-9]{32}\.[a-f0-9]{64}\Z")
 _URL = re.compile(r"http://127\.0\.0\.1:([1-9][0-9]{3,4})/mcp\Z")
-_ALLOWED_KEYS = {"MCP_AUTH_TOKEN", "CARDPUTER_BROKER_URL"}
+_ALLOWED_KEYS = {"MCP_AUTH_TOKEN", "BROKER_URL"}
 
 
 class ClientEnvironmentError(ValueError):
@@ -182,7 +182,7 @@ def _read_file(path: Path) -> bytes:
 def _parse(data: bytes) -> ClientEnvironment:
     values = _assignments(data, _ALLOWED_KEYS)
     token = values.get("MCP_AUTH_TOKEN", "")
-    url = values.get("CARDPUTER_BROKER_URL", _DEFAULT_URL)
+    url = values.get("BROKER_URL", _DEFAULT_URL)
     match = _URL.fullmatch(url)
     if _KEY.fullmatch(token) is None or match is None or not 1024 <= int(match.group(1)) <= 65535:
         raise ClientEnvironmentError()
@@ -220,7 +220,7 @@ def load_client_environment(path: Path) -> ClientEnvironment:
         raise ClientEnvironmentError() from None
 
 
-_GATEWAY_SECRET_KEY = "CARDPUTER_GATEWAY_GOOGLE_CLIENT_SECRET"
+_GATEWAY_SECRET_KEY = "BROKER_GATEWAY_GOOGLE_CLIENT_SECRET"
 _GATEWAY_SECRET = re.compile(r"[A-Za-z0-9_-]{8,256}\Z")
 
 
@@ -229,7 +229,7 @@ def load_gateway_secret(path: Path) -> str:
 
     Same location and file rules and the same line grammar as
     ``load_client_environment``; the only key is
-    ``CARDPUTER_GATEWAY_GOOGLE_CLIENT_SECRET``.
+    ``BROKER_GATEWAY_GOOGLE_CLIENT_SECRET``.
     """
     try:
         _check_location(path)

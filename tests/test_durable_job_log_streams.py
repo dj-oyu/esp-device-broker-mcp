@@ -6,10 +6,10 @@ import sqlite3
 import pytest
 import test_build_artifact_persistence as fixtures
 
-from cardputer_mcp import job_logs
-from cardputer_mcp.build_logs import BuildLogs
-from cardputer_mcp.job_logs import JobLogStore, attach
-from cardputer_mcp.models import BuildLogRequest, LogCursor
+from esp_device_broker import job_logs
+from esp_device_broker.build_logs import BuildLogs
+from esp_device_broker.job_logs import JobLogStore, attach
+from esp_device_broker.models import BuildLogRequest, LogCursor
 
 PRIVATE = "C:/synthetic/private/project"
 SECRET = "SYNTHETIC_TOKEN_VALUE"

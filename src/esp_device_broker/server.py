@@ -511,11 +511,11 @@ def create_server(
                     registry_holder[0] = None
 
     server: MCPServer[Any] = SafeMCPServer(
-        "Cardputer Device Broker",
+        "ESP Device Broker",
         version="0.14.0rc3",
         lifespan=lifespan,
         instructions=(
-            "Single-owner Cardputer broker. Mock mode is the default. Explicit serial mode "
+            "Single-owner ESP Device Broker. Mock mode is the default. Explicit serial mode "
             "supports bounded observation, HELLO and HOME render-buffer capture, with "
             "authenticated, scoped clients. Acquire, prepare, then explicitly execute_test. "
             "Preparation alone never requests execution. "

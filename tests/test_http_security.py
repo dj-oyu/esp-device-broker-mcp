@@ -7,10 +7,10 @@ import httpx2
 import pytest
 from starlette.types import Message, Receive, Scope, Send
 
-from cardputer_mcp.broker import Broker
-from cardputer_mcp.client import validate_url
-from cardputer_mcp.config import Settings
-from cardputer_mcp.server import LoopbackOnly, create_app, create_server
+from esp_device_broker.broker import Broker
+from esp_device_broker.client import validate_url
+from esp_device_broker.config import Settings
+from esp_device_broker.server import LoopbackOnly, create_app, create_server
 
 
 async def request_boundary(

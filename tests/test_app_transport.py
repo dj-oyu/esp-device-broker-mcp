@@ -2,8 +2,8 @@ from dataclasses import replace
 
 import pytest
 
-from cardputer_mcp.app_transport import AppTransportError, ControlConnection
-from cardputer_mcp.app_wire import Op, Reply, Request, Result, State
+from esp_device_broker.app_transport import AppTransportError, ControlConnection
+from esp_device_broker.app_wire import Op, Reply, Request, Result, State
 
 
 class Clock:

@@ -18,7 +18,7 @@ from test_device_observation_integration import (
     validate_prepared,
 )
 
-from cardputer_mcp.broker import BrokerError
+from esp_device_broker.broker import BrokerError
 
 JOB = "firmware-report"
 

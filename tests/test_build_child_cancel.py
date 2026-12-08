@@ -7,8 +7,8 @@ import time
 
 import pytest
 
-from cardputer_mcp.build_process import BuildProcess
-from cardputer_mcp.firmware_build import OS_ENV
+from esp_device_broker.build_process import BuildProcess
+from esp_device_broker.firmware_build import OS_ENV
 
 
 # Exercise the unbuffered Windows Job Object path used by registered IDF builds.

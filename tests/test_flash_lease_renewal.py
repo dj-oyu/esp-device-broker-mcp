@@ -6,8 +6,8 @@ from types import SimpleNamespace
 import pytest
 from test_flash_policy import env as env
 
-from cardputer_mcp.broker import BrokerError, WorkSession
-from cardputer_mcp.models import CancelRequest, RenewRequest
+from esp_device_broker.broker import BrokerError, WorkSession
+from esp_device_broker.models import CancelRequest, RenewRequest
 
 
 def setup(env, *, work=False):

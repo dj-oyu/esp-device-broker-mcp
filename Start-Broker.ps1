@@ -1,7 +1,7 @@
 #requires -Version 5.1
 <#
-Start ONE authenticated broker from a packaged cardputer.exe and a broker profile TOML.
-  & 'C:\path\to\Start-Cardputer.ps1' -Exe 'C:\path\to\cardputer.exe' -Profile 'C:\path\to\device.local.toml'
+Start ONE authenticated broker from a packaged esp-broker.exe and a broker profile TOML.
+  & 'C:\path\to\Start-Broker.ps1' -Exe 'C:\path\to\esp-broker.exe' -Profile 'C:\path\to\device.local.toml'
 Run it from your existing PowerShell prompt and keep that prompt for clients. Do not
 double-click or invoke in another powershell -File process: a child cannot update its
 parent's environment. No USB operation is started. Every hardware job still needs local
@@ -30,12 +30,12 @@ if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT) {
     throw 'This launcher is for Windows PowerShell 5.1 or PowerShell 7 on Windows.'
 }
 if ([string]::IsNullOrWhiteSpace($Exe) -or [string]::IsNullOrWhiteSpace($Profile)) {
-    throw 'Both -Exe (path to cardputer.exe) and -Profile (broker profile TOML) are required.'
+    throw 'Both -Exe (path to esp-broker.exe) and -Profile (broker profile TOML) are required.'
 }
 if (!(Test-Path -LiteralPath $Exe -PathType Leaf)) { throw 'The -Exe file was not found.' }
 $exePath = (Resolve-Path -LiteralPath $Exe).ProviderPath
 if ([IO.Path]::GetExtension($exePath).ToLowerInvariant() -ne '.exe') {
-    throw '-Exe must be the packaged cardputer.exe.'
+    throw '-Exe must be the packaged esp-broker.exe.'
 }
 if (!(Test-Path -LiteralPath $Profile -PathType Leaf)) { throw 'The -Profile file was not found.' }
 $profilePath = (Resolve-Path -LiteralPath $Profile).ProviderPath
@@ -120,8 +120,8 @@ function Get-BrokerStatus {
 $tokensChanged = $false
 $ready = $false
 $serverOpened = $false
-$previousLocal = [Environment]::GetEnvironmentVariable('CARDPUTER_LOCAL_TOKEN', 'Process')
-$previousRemote = [Environment]::GetEnvironmentVariable('CARDPUTER_REMOTE_TOKEN', 'Process')
+$previousLocal = [Environment]::GetEnvironmentVariable('BROKER_LOCAL_TOKEN', 'Process')
+$previousRemote = [Environment]::GetEnvironmentVariable('BROKER_REMOTE_TOKEN', 'Process')
 try {
     if (Test-Listener) {
         throw "Startup refused (listener_exists on $($brokerUri.Host):$($brokerUri.Port)). If your own broker is running, check that no job is active, then stop it in its console; if the profile uses another port, pass -Url. No existing broker or credentials were changed."
@@ -130,8 +130,8 @@ try {
     $newLocal = New-RunToken
     do { $newRemote = New-RunToken } while ($newLocal -eq $newRemote)
     $tokensChanged = $true
-    [Environment]::SetEnvironmentVariable('CARDPUTER_LOCAL_TOKEN', $newLocal, 'Process')
-    [Environment]::SetEnvironmentVariable('CARDPUTER_REMOTE_TOKEN', $newRemote, 'Process')
+    [Environment]::SetEnvironmentVariable('BROKER_LOCAL_TOKEN', $newLocal, 'Process')
+    [Environment]::SetEnvironmentVariable('BROKER_REMOTE_TOKEN', $newRemote, 'Process')
     $newLocal = $null
     $newRemote = $null
 
@@ -144,7 +144,7 @@ try {
         ' --require-auth' + $(if (!$NoSerial) { ' --enable-serial' } else { '' }) + '; ' +
         '$brokerExit = $LASTEXITCODE; Write-Host (''Broker exited (code {0}). Review messages above.'' -f $brokerExit)'
     $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($serverCommand))
-    Open-ShellConsole 'Cardputer broker' $encoded
+    Open-ShellConsole 'ESP Device Broker' $encoded
     $serverOpened = $true
     $deadline = [DateTime]::UtcNow.AddSeconds($ReadyTimeoutSeconds)
     $status = $null
@@ -175,7 +175,7 @@ try {
     throw
 } finally {
     if ($tokensChanged -and !$ready) {
-        [Environment]::SetEnvironmentVariable('CARDPUTER_LOCAL_TOKEN', $previousLocal, 'Process')
-        [Environment]::SetEnvironmentVariable('CARDPUTER_REMOTE_TOKEN', $previousRemote, 'Process')
+        [Environment]::SetEnvironmentVariable('BROKER_LOCAL_TOKEN', $previousLocal, 'Process')
+        [Environment]::SetEnvironmentVariable('BROKER_REMOTE_TOKEN', $previousRemote, 'Process')
     }
 }

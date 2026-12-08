@@ -7,13 +7,13 @@ import pytest
 from test_home_recovery import running as serial_running
 from test_pending_execution import running
 
-from cardputer_mcp import resource_recheck
-from cardputer_mcp.broker import digest_plan
-from cardputer_mcp.build_process import BuildProcess
-from cardputer_mcp.config import SerialSettings
-from cardputer_mcp.flash_lifecycle import FlashLifecycle
-from cardputer_mcp.serial_backend import SerialBackend
-from cardputer_mcp.windows_process import WindowsProcessError
+from esp_device_broker import resource_recheck
+from esp_device_broker.broker import digest_plan
+from esp_device_broker.build_process import BuildProcess
+from esp_device_broker.config import SerialSettings
+from esp_device_broker.flash_lifecycle import FlashLifecycle
+from esp_device_broker.serial_backend import SerialBackend
+from esp_device_broker.windows_process import WindowsProcessError
 
 # --- lowest layer: each component's own check ------------------------------------------
 

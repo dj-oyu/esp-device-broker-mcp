@@ -23,7 +23,7 @@ import pytest
 from surface_harness import REMOTE, serve
 from test_registry_http import registry_service as registry_service
 
-from cardputer_mcp.client import connect
+from esp_device_broker.client import connect
 
 FIXTURE = Path(__file__).parent / "fixtures" / "surface_gate_matrix.json"
 TOKEN = "c" * 64

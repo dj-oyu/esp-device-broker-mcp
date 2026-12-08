@@ -13,9 +13,9 @@ import pytest
 from test_deferred_build import defer, finish_parent, parent_fetch, stage
 from test_registry_http import registry_service as registry_service
 
-from cardputer_mcp.authority_timing import AUTHORITY_CHECK_SECONDS
-from cardputer_mcp.source_preflight import SourceReadWorker
-from cardputer_mcp.source_snapshot import SourceError
+from esp_device_broker.authority_timing import AUTHORITY_CHECK_SECONDS
+from esp_device_broker.source_preflight import SourceReadWorker
+from esp_device_broker.source_snapshot import SourceError
 
 
 async def test_chained_build_waits_while_another_client_holds_the_source_cache(
@@ -93,7 +93,7 @@ async def test_two_clients_source_reads_run_one_after_another():
 
 
 async def test_a_waiting_source_read_is_refused_once_the_wait_is_over(monkeypatch):
-    monkeypatch.setattr("cardputer_mcp.source_preflight.SOURCE_READ_WAIT_SECONDS", 0.05)
+    monkeypatch.setattr("esp_device_broker.source_preflight.SOURCE_READ_WAIT_SECONDS", 0.05)
     worker = SourceReadWorker()
     entered, release = threading.Event(), threading.Event()
 

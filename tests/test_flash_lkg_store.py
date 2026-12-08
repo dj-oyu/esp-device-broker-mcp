@@ -7,9 +7,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from cardputer_mcp.flash_lifecycle import FlashFailure
-from cardputer_mcp.flash_lkg_store import FirmwareSnapshots
-from cardputer_mcp.store import Store
+from esp_device_broker.flash_lifecycle import FlashFailure
+from esp_device_broker.flash_lkg_store import FirmwareSnapshots
+from esp_device_broker.store import Store
 
 
 class PersistenceTests(unittest.TestCase):

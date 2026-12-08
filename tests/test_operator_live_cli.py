@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-from cardputer_mcp import cli
+from esp_device_broker import cli
 
 
 @pytest.mark.parametrize("command", ["approve"])

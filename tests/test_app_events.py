@@ -4,8 +4,8 @@ from unittest.mock import patch
 
 import pytest
 
-from cardputer_mcp.app_events import AppEvents
-from cardputer_mcp.app_models import AppEventCursor, AppEventsRequest
+from esp_device_broker.app_events import AppEvents
+from esp_device_broker.app_models import AppEventCursor, AppEventsRequest
 
 
 def test_log_flood_does_not_evict_ack_and_redacts_before_private_delivery():
@@ -57,7 +57,7 @@ def test_principal_expiry_foreign_epoch_and_future_cursors():
 
 
 def test_partial_credentials_at_transport_and_output_boundaries_are_redacted():
-    from cardputer_mcp.app_wire import Decoder
+    from esp_device_broker.app_wire import Decoder
 
     token = "cpk_" + "a" * 32 + "." + "b" * 64
     events = AppEvents("owner", 262144)

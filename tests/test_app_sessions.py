@@ -6,11 +6,11 @@ from unittest.mock import patch
 
 import pytest
 
-from cardputer_mcp.app_events import AppEvents
-from cardputer_mcp.app_models import AppCommandRequest, AppSessionOptions
-from cardputer_mcp.app_sessions import AppFailure, AppSessions, MockLink, RunningApp
-from cardputer_mcp.app_wire import Op, Reply, Result, State
-from cardputer_mcp.backend import MockBackend
+from esp_device_broker.app_events import AppEvents
+from esp_device_broker.app_models import AppCommandRequest, AppSessionOptions
+from esp_device_broker.app_sessions import AppFailure, AppSessions, MockLink, RunningApp
+from esp_device_broker.app_wire import Op, Reply, Result, State
+from esp_device_broker.backend import MockBackend
 
 
 def request(run, *, command=2, seq=2, operation="action.tap", action="accept", **overrides):
@@ -169,7 +169,7 @@ def test_disconnect_marks_unknown_without_input_replay_or_successful_teardown():
 
     async def scenario():
         manager, backend = AppSessions(), MockBackend()
-        with patch("cardputer_mcp.app_sessions.MockLink", DisconnectLink):
+        with patch("esp_device_broker.app_sessions.MockLink", DisconnectLink):
             run, task = await started(manager, backend)
             run.command(request(run))
             with pytest.raises(AppFailure) as failure:
@@ -224,7 +224,7 @@ def test_startup_rejection_queries_state_stops_and_closes_before_next_job():
             "job_id": "rejected",
             **manager.prepare(backend, AppSessionOptions(app_id="local.hello")),
         }
-        with patch("cardputer_mcp.app_sessions.MockLink", RejectFirstStart):
+        with patch("esp_device_broker.app_sessions.MockLink", RejectFirstStart):
             with pytest.raises(AppFailure) as failure:
                 await manager.execute(backend, plan, "owner", lambda _: None, lambda: True)
             assert failure.value.code == "unsupported"
@@ -271,7 +271,7 @@ def test_changed_catalog_fails_old_plan_without_launch_then_allows_new_explicit_
 
     async def scenario():
         manager, backend = AppSessions(), MockBackend()
-        with patch("cardputer_mcp.app_sessions.MockLink", RecordingLink):
+        with patch("esp_device_broker.app_sessions.MockLink", RecordingLink):
             first, task = await started(manager, backend, job="initial")
             first.command(request(first, operation="stop"))
             await asyncio.wait_for(task, 2)

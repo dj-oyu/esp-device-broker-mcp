@@ -6,13 +6,13 @@ from pathlib import Path
 import pytest
 from test_flash_lifecycle import FakeDriver
 
-from cardputer_mcp.flash_lifecycle import (
+from esp_device_broker.flash_lifecycle import (
     FlashFailure,
     FlashLifecycle,
     OperationPlan,
 )
-from cardputer_mcp.flash_manifest import FlashBundle, FlashSegment
-from cardputer_mcp.store import Store
+from esp_device_broker.flash_manifest import FlashBundle, FlashSegment
+from esp_device_broker.store import Store
 
 SHA_A = "a" * 64
 SHA_B = "b" * 64

@@ -10,11 +10,11 @@ import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
-from cardputer_mcp.config import BuildProject, Settings, SourceRepository
-from cardputer_mcp.firmware_build import FirmwareBuild
-from cardputer_mcp.models import PrepareRequest
-from cardputer_mcp.models import TestName as Action
-from cardputer_mcp.source_snapshot import (
+from esp_device_broker.config import BuildProject, Settings, SourceRepository
+from esp_device_broker.firmware_build import FirmwareBuild
+from esp_device_broker.models import PrepareRequest
+from esp_device_broker.models import TestName as Action
+from esp_device_broker.source_snapshot import (
     SourceError,
     SourceSnapshots,
     extract,
@@ -138,7 +138,7 @@ class SourceTests(unittest.TestCase):
             )
 
     def test_expansion_and_cache_limits_fail_closed(self):
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", expanded_bytes=3):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", expanded_bytes=3):
             with self.assertRaises(SourceError):
                 self.fetch()
         cache = self.root / "cache"
@@ -153,7 +153,7 @@ class SourceTests(unittest.TestCase):
         snapshot = cache / "one"
         snapshot.mkdir()
         (snapshot / "payload").write_bytes(b"12345")
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_bytes=4):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_bytes=4):
             with self.assertRaisesRegex(SourceError, "source_cache_limit"):
                 self.snapshots.usage("fixture")
         self.assertEqual(self.snapshots.usage("fixture")["bytes"], 5)
@@ -365,11 +365,11 @@ class SourceTests(unittest.TestCase):
     def test_shared_submodule_limits_and_revocation_publish_nothing(self):
         self.submodule_fixture(nested=True)
         for limits in ({"count": 1}, {"depth": 0}):
-            with patch.dict("cardputer_mcp.source_snapshot.SUBMODULE_LIMITS", limits):
+            with patch.dict("esp_device_broker.source_snapshot.SUBMODULE_LIMITS", limits):
                 with self.assertRaises(SourceError):
                     self.fetch()
             self.assertEqual(self.snapshots.usage("fixture")["snapshots"], 0)
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", expanded_bytes=100):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", expanded_bytes=100):
             with self.assertRaises(SourceError):
                 self.fetch()
         transport = self.snapshots.transport
@@ -484,7 +484,7 @@ class SourceTests(unittest.TestCase):
     def test_restored_files_share_limits_and_revocation(self):
         self.archive_restore_fixture()
         for limits in ({"files": 2}, {"expanded_bytes": 60}, {"download_bytes": 100}):
-            with patch.dict("cardputer_mcp.source_snapshot.LIMITS", limits):
+            with patch.dict("esp_device_broker.source_snapshot.LIMITS", limits):
                 with self.assertRaises(SourceError):
                     self.fetch()
             self.assertEqual(self.snapshots.usage("fixture")["snapshots"], 0)

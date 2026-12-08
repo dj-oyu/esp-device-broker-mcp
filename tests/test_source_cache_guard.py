@@ -6,10 +6,10 @@ import threading
 import pytest
 from test_source_preflight import registered
 
-from cardputer_mcp import source_snapshot
-from cardputer_mcp.config import Settings
-from cardputer_mcp.source_cache_lock import LOCK_NAME
-from cardputer_mcp.source_snapshot import SourceError, SourceSnapshots
+from esp_device_broker import source_snapshot
+from esp_device_broker.config import Settings
+from esp_device_broker.source_cache_lock import LOCK_NAME
+from esp_device_broker.source_snapshot import SourceError, SourceSnapshots
 
 
 def caches(tmp_path):

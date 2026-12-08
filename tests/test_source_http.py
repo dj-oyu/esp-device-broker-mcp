@@ -11,13 +11,13 @@ from filelock import FileLock
 from test_registry_http import registry_service as registry_service
 from test_source_snapshot import COMMIT, FILES, REPOSITORY, archive
 
-from cardputer_mcp import firmware_build as build_module
-from cardputer_mcp.build_locations import slot_lock_path
-from cardputer_mcp.client import call, connect
-from cardputer_mcp.config import BuildProject, SerialSettings, SourceRepository
-from cardputer_mcp.models import BuildLogRequest
-from cardputer_mcp.ports import DeviceSelector
-from cardputer_mcp.source_snapshot import SourceError, file_receipt, tree_hash
+from esp_device_broker import firmware_build as build_module
+from esp_device_broker.build_locations import slot_lock_path
+from esp_device_broker.client import call, connect
+from esp_device_broker.config import BuildProject, SerialSettings, SourceRepository
+from esp_device_broker.models import BuildLogRequest
+from esp_device_broker.ports import DeviceSelector
+from esp_device_broker.source_snapshot import SourceError, file_receipt, tree_hash
 
 
 @pytest.mark.parametrize(("backend_name", "with_submodule"), [("mock", False), ("serial", True)])

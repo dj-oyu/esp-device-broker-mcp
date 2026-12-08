@@ -8,10 +8,10 @@ from typing import Any
 
 import pytest
 
-from cardputer_mcp import key_operator
-from cardputer_mcp.key_operator import KeyOperatorError, run
-from cardputer_mcp.key_registry import KeyRegistry, KeyRegistryError
-from cardputer_mcp.models import Origin
+from esp_device_broker import key_operator
+from esp_device_broker.key_operator import KeyOperatorError, run
+from esp_device_broker.key_registry import KeyRegistry, KeyRegistryError
+from esp_device_broker.models import Origin
 
 
 class Terminal(io.StringIO):
@@ -458,7 +458,7 @@ def test_rotate_explicit_ttl_above_maximum_is_rejected_before_prompt(tmp_path: P
     "span,expected", [(30 * 86400 + 500, 30 * 86400), (0.4, 1), (86399.6, 86400)]
 )
 def test_inherited_lifetime_is_rounded_and_capped(span: float, expected: int) -> None:
-    from cardputer_mcp.key_registry import KeyMetadata
+    from esp_device_broker.key_registry import KeyMetadata
 
     key = KeyMetadata(
         principal_id="p",
@@ -482,7 +482,7 @@ def test_duration_formatting(seconds: float, text: str) -> None:
 
 
 def test_cli_leaves_ttl_unset_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
-    from cardputer_mcp import cli
+    from esp_device_broker import cli
 
     seen: dict[str, Any] = {}
 

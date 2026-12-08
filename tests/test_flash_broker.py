@@ -13,11 +13,11 @@ except ModuleNotFoundError:
 
 from test_flash_lifecycle import FakeDriver
 
-from cardputer_mcp.broker import Broker, BrokerError
-from cardputer_mcp.config import Settings
-from cardputer_mcp.flash_models import FlashDevice
-from cardputer_mcp.models import AcquireRequest, ExecuteRequest, Origin, PrepareRequest, TestName
-from cardputer_mcp.plan_approval import PlanApprovals
+from esp_device_broker.broker import Broker, BrokerError
+from esp_device_broker.config import Settings
+from esp_device_broker.flash_models import FlashDevice
+from esp_device_broker.models import AcquireRequest, ExecuteRequest, Origin, PrepareRequest, TestName
+from esp_device_broker.plan_approval import PlanApprovals
 
 
 class FlashBrokerTests(unittest.IsolatedAsyncioTestCase):
@@ -80,7 +80,7 @@ class FlashBrokerTests(unittest.IsolatedAsyncioTestCase):
     async def test_flash_worker_preserves_durable_progress_on_loop_owned_store(self):
         import threading
 
-        from cardputer_mcp.models import BuildLogRequest
+        from esp_device_broker.models import BuildLogRequest
 
         loop_thread = threading.get_ident()
         opener = self.broker.firmware_flash.open_job_log
@@ -134,9 +134,9 @@ class FlashBrokerTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("not_enabled", str(refused.exception))
 
     async def test_native_failure_survives_broker_timeline_and_gui(self):
-        from cardputer_mcp.flash_lifecycle import FlashFailure
-        from cardputer_mcp.gui_timeline import TimelineSnapshot
-        from cardputer_mcp.operator_timeline import OperatorTimeline
+        from esp_device_broker.flash_lifecycle import FlashFailure
+        from esp_device_broker.gui_timeline import TimelineSnapshot
+        from esp_device_broker.operator_timeline import OperatorTimeline
 
         code = "flash_native_failed_needs_review"
         diagnostic = {

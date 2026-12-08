@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from cardputer_mcp import webui_launch
+from esp_device_broker import webui_launch
 
 KEY = "cpk_" + "a" * 32 + "." + "b" * 64
 

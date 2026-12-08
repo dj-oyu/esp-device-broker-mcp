@@ -7,9 +7,9 @@ import pytest
 import serial
 from test_serial_backend import Clock, FakePort, backend
 
-from cardputer_mcp.models import TestName as Action
-from cardputer_mcp.serial_backend import Reader, SerialFailure
-from cardputer_mcp.smoke_port import SmokePort
+from esp_device_broker.models import TestName as Action
+from esp_device_broker.serial_backend import Reader, SerialFailure
+from esp_device_broker.smoke_port import SmokePort
 
 
 @pytest.mark.parametrize(

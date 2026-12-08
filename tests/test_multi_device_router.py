@@ -5,11 +5,11 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from cardputer_mcp.broker import BrokerError
-from cardputer_mcp.config import DeviceRegistration, Settings
-from cardputer_mcp.lease_manager import Session
-from cardputer_mcp.multi_device import MultiDeviceRouter
-from cardputer_mcp.ports import PortInfo
+from esp_device_broker.broker import BrokerError
+from esp_device_broker.config import DeviceRegistration, Settings
+from esp_device_broker.lease_manager import Session
+from esp_device_broker.multi_device import MultiDeviceRouter
+from esp_device_broker.ports import PortInfo
 
 
 def _three_device_settings(tmp_path: Path) -> Settings:

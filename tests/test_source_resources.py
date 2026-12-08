@@ -9,9 +9,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from cardputer_mcp import source_snapshot as module
-from cardputer_mcp.source_resources import resource_report
-from cardputer_mcp.source_snapshot import CacheScanLimit, SourceError, SourceSnapshots
+from esp_device_broker import source_snapshot as module
+from esp_device_broker.source_resources import resource_report
+from esp_device_broker.source_snapshot import CacheScanLimit, SourceError, SourceSnapshots
 
 
 class ResourceTests(unittest.TestCase):
@@ -174,7 +174,7 @@ class ReferenceTests(unittest.TestCase):
 
     def test_truncated_reference_inventory_never_authorizes_cleanup(self):
         self.job("source", {"source_principal": "owner"})
-        with patch("cardputer_mcp.source_resources.REFERENCE_LIMIT", 0):
+        with patch("esp_device_broker.source_resources.REFERENCE_LIMIT", 0):
             result = resource_report(
                 self.store, "fixture", "owner", {"usage": {"snapshots": 0}, "records": []}
             )

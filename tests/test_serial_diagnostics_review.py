@@ -6,13 +6,13 @@ from collections import deque
 
 import pytest
 
-from cardputer_mcp.backend import DeviceOperationFailure
-from cardputer_mcp.broker import Broker
-from cardputer_mcp.config import SerialSettings, Settings
-from cardputer_mcp.models import AcquireRequest, ExecuteRequest, LogRequest, Origin, PrepareRequest
-from cardputer_mcp.models import TestName as DeviceTest
-from cardputer_mcp.ports import DeviceSelector, PortInfo
-from cardputer_mcp.serial_backend import (
+from esp_device_broker.backend import DeviceOperationFailure
+from esp_device_broker.broker import Broker
+from esp_device_broker.config import SerialSettings, Settings
+from esp_device_broker.models import AcquireRequest, ExecuteRequest, LogRequest, Origin, PrepareRequest
+from esp_device_broker.models import TestName as DeviceTest
+from esp_device_broker.ports import DeviceSelector, PortInfo
+from esp_device_broker.serial_backend import (
     Reader,
     SerialBackend,
     SerialFailure,

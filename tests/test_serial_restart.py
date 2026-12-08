@@ -8,13 +8,13 @@ from dataclasses import replace
 
 import pytest
 
-from cardputer_mcp import serial_backend as serial_module
-from cardputer_mcp.backend import BackendResult
-from cardputer_mcp.config import SerialSettings
-from cardputer_mcp.device_observation import DeviceLogCollector
-from cardputer_mcp.models import TestName as Action
-from cardputer_mcp.ports import DeviceSelector, PortInfo
-from cardputer_mcp.serial_backend import SerialBackend, SerialFailure, stable_usb_fingerprint
+from esp_device_broker import serial_backend as serial_module
+from esp_device_broker.backend import BackendResult
+from esp_device_broker.config import SerialSettings
+from esp_device_broker.device_observation import DeviceLogCollector
+from esp_device_broker.models import TestName as Action
+from esp_device_broker.ports import DeviceSelector, PortInfo
+from esp_device_broker.serial_backend import SerialBackend, SerialFailure, stable_usb_fingerprint
 
 STARTUP = (
     b"I (100) app_init: Application information:\n"

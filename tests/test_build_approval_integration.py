@@ -9,16 +9,16 @@ from pathlib import Path
 class BuildApprovalIntegrationTests(unittest.IsolatedAsyncioTestCase):
     async def test_serial_and_mock_explicit_submission_and_no_replay(self):
         try:
-            from cardputer_mcp.broker import Broker, BrokerError
-            from cardputer_mcp.config import BuildProject, SerialSettings, Settings
-            from cardputer_mcp.models import (
+            from esp_device_broker.broker import Broker, BrokerError
+            from esp_device_broker.config import BuildProject, SerialSettings, Settings
+            from esp_device_broker.models import (
                 AcquireRequest,
                 CancelRequest,
                 ExecuteRequest,
                 Origin,
                 PrepareRequest,
             )
-            from cardputer_mcp.ports import DeviceSelector
+            from esp_device_broker.ports import DeviceSelector
         except ModuleNotFoundError as error:
             self.skipTest(str(error))
         for backend_name in ("mock", "serial"):
@@ -139,11 +139,11 @@ class BuildApprovalIntegrationTests(unittest.IsolatedAsyncioTestCase):
                     await broker.close()
 
     async def test_failed_diagnostic_job_keeps_fixed_code_and_private_logs(self):
-        from cardputer_mcp.broker import Broker
-        from cardputer_mcp.build_logs import BuildLogs
-        from cardputer_mcp.config import BuildProject, Settings
-        from cardputer_mcp.firmware_build import FixedDiagnosticFailure
-        from cardputer_mcp.models import (
+        from esp_device_broker.broker import Broker
+        from esp_device_broker.build_logs import BuildLogs
+        from esp_device_broker.config import BuildProject, Settings
+        from esp_device_broker.firmware_build import FixedDiagnosticFailure
+        from esp_device_broker.models import (
             AcquireRequest,
             BuildLogRequest,
             ExecuteRequest,

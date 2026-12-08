@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from cardputer_mcp import client_environment as environment
+from esp_device_broker import client_environment as environment
 
 KEY = "cpk_" + "a" * 32 + "." + "b" * 64
 ASSIGNMENT = "MCP_AUTH_TOKEN=" + KEY
@@ -38,7 +38,7 @@ def layout(tmp_path, monkeypatch):
 
     monkeypatch.setattr(Path, "lstat", fixture_lstat)
     project = tmp_path / "adapter"
-    module = project / "src" / "cardputer_mcp" / "client_environment.py"
+    module = project / "src" / "esp_device_broker" / "client_environment.py"
     module.parent.mkdir(parents=True)
     module.touch()
     monkeypatch.setattr(environment, "__file__", str(module))
@@ -84,9 +84,9 @@ def test_loads_minimal_file_and_windows_bom_crlf(private_file, data):
 def test_no_environment_merge_or_modification(private_file, monkeypatch):
     values = {
         "MCP_AUTH_TOKEN": "unrelated",
-        "CARDPUTER_BROKER_URL": "https://example.invalid/mcp",
-        "CARDPUTER_LOCAL_TOKEN": "1" * 64,
-        "CARDPUTER_REMOTE_TOKEN": "2" * 64,
+        "BROKER_URL": "https://example.invalid/mcp",
+        "BROKER_LOCAL_TOKEN": "1" * 64,
+        "BROKER_REMOTE_TOKEN": "2" * 64,
         "HTTP_PROXY": "http://example.invalid:9999",
         "HTTPS_PROXY": "http://example.invalid:9999",
     }
@@ -129,7 +129,7 @@ def test_rejects_nonliteral_or_malformed_files(private_file, data):
     ],
 )
 def test_rejects_unsupported_urls(private_file, url):
-    assert_safe_failure(write_private(private_file, ASSIGNMENT + "\nCARDPUTER_BROKER_URL=" + url))
+    assert_safe_failure(write_private(private_file, ASSIGNMENT + "\nBROKER_URL=" + url))
 
 
 @pytest.mark.parametrize("shape", ["traversal", "missing", "directory", "relative"])
@@ -201,7 +201,7 @@ def test_adapter_source_tree_rejected(layout, monkeypatch, installed):
     root = layout[0]
     if installed:
         root = root / "site-packages"
-        module = root / "cardputer_mcp" / "client_environment.py"
+        module = root / "esp_device_broker" / "client_environment.py"
         module.parent.mkdir(parents=True)
         module.touch()
         monkeypatch.setattr(environment, "__file__", str(module))

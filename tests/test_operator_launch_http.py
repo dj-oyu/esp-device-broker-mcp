@@ -5,8 +5,8 @@ from types import SimpleNamespace
 import httpx2
 import pytest
 
-from cardputer_mcp.models import Origin
-from cardputer_mcp.operator_api import OperatorAPI
+from esp_device_broker.models import Origin
+from esp_device_broker.operator_api import OperatorAPI
 
 # One representative retired route: authentication first (401), then terminal (410).
 # The retired local HOME-line preview follows the same fail-closed pattern.

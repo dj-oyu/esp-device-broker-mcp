@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from cardputer_mcp.firmware_build import (
+from esp_device_broker.firmware_build import (
     BuildFlashLayoutFailure,
     build_flash_layout_receipt,
     build_flash_security_receipt,

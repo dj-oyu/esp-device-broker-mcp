@@ -13,7 +13,7 @@ from typing import Any
 import pytest
 from surface_harness import LOCAL, REMOTE, lease, raw, serve
 
-from cardputer_mcp.client import call, connect
+from esp_device_broker.client import call, connect
 
 TERMINAL = {"succeeded", "failed", "cancelled", "needs_review"}
 
@@ -208,7 +208,7 @@ async def test_recovery_view_is_empty_without_devices(tmp_path: Path) -> None:
 async def test_saved_capture_owner_survives_restart(tmp_path: Path) -> None:
     from test_capture_broker import PRINCIPAL, acquire, enqueue, running
 
-    from cardputer_mcp import job_reads
+    from esp_device_broker import job_reads
 
     async with running(tmp_path) as broker:
         enqueue(broker, acquire(broker), "kept")
@@ -226,8 +226,8 @@ async def test_saved_capture_owner_survives_restart(tmp_path: Path) -> None:
 def test_durable_app_events_owner_survives_restart(tmp_path: Path) -> None:
     from test_durable_session_flash_records import _broker, _run_app
 
-    from cardputer_mcp import job_reads
-    from cardputer_mcp.app_models import AppEventsRequest
+    from esp_device_broker import job_reads
+    from esp_device_broker.app_models import AppEventsRequest
 
     async def scenario() -> None:
         broker = _broker(tmp_path)

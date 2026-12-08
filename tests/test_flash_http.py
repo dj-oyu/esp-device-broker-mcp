@@ -13,11 +13,11 @@ from test_flash_lifecycle import FakeDriver
 from test_flash_lkg_geometry import table as partition_table
 from test_registry_http import registry_service as registry_service
 
-from cardputer_mcp.broker import digest_plan
-from cardputer_mcp.build_locations import build_location, claim_build_directory
-from cardputer_mcp.client import call, connect
-from cardputer_mcp.config import BuildProject
-from cardputer_mcp.flash_models import FlashDevice
+from esp_device_broker.broker import digest_plan
+from esp_device_broker.build_locations import build_location, claim_build_directory
+from esp_device_broker.client import call, connect
+from esp_device_broker.config import BuildProject
+from esp_device_broker.flash_models import FlashDevice
 
 
 async def test_explicit_mcp_backup_flash_restore_and_cancel(registry_service, tmp_path):

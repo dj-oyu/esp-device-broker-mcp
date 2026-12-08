@@ -13,10 +13,10 @@ from test_flash_lifecycle import FakeDriver
 from test_registry_http import registry_service as registry_service
 from test_serial_restart import STARTUP, device
 
-from cardputer_mcp.client import call, connect
-from cardputer_mcp.flash_driver import NativeFlashDriver
-from cardputer_mcp.flash_models import FlashDevice
-from cardputer_mcp.serial_backend import fingerprint
+from esp_device_broker.client import call, connect
+from esp_device_broker.flash_driver import NativeFlashDriver
+from esp_device_broker.flash_models import FlashDevice
+from esp_device_broker.serial_backend import fingerprint
 
 
 @pytest.mark.parametrize(
@@ -54,7 +54,7 @@ async def test_terminal_boot_failure_retains_owned_redacted_evidence(
     broker.firmware_flash.driver_factory = lambda *args: rom
     owner_key = service.keys["second"]
     console = []
-    monkeypatch.setattr("cardputer_mcp.build_logs.console_line", lambda *args: console.append(args))
+    monkeypatch.setattr("esp_device_broker.build_logs.console_line", lambda *args: console.append(args))
     monkeypatch.setenv("SYNTHETIC_TEST_SECRET", "ENV_SECRET_WITHOUT_LABEL")
     async with connect(service.url, owner_key.token) as owner:
         lease = await call(

@@ -5,14 +5,14 @@ import sqlite3
 
 import pytest
 
-from cardputer_mcp import job_logs
-from cardputer_mcp.job_logs import (
+from esp_device_broker import job_logs
+from esp_device_broker.job_logs import (
     TRUNCATION_MARKER,
     DeviceLogTap,
     JobLogError,
     JobLogStore,
 )
-from cardputer_mcp.serial_backend import Reader, SerialFailure
+from esp_device_broker.serial_backend import Reader, SerialFailure
 
 OWNER, OTHER = "key:owner", "key:other"
 SECRET = "SYNTHETIC_PASSWORD_VALUE"

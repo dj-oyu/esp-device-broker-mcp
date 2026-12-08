@@ -6,7 +6,7 @@ import sqlite3
 
 import pytest
 
-from cardputer_mcp.store import Store
+from esp_device_broker.store import Store
 
 
 def plan(store, job="new-job", **fields):

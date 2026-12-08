@@ -12,8 +12,8 @@ import pytest
 from test_continuation import Clock, request, running, work_session
 from test_deferred_device import defer, fake_parent, hold_for_a, settle
 
-from cardputer_mcp.broker import DEVICE_WAIT_SECONDS, BrokerError
-from cardputer_mcp.models import (
+from esp_device_broker.broker import DEVICE_WAIT_SECONDS, BrokerError
+from esp_device_broker.models import (
     CloseWorkSessionRequest,
     ExecuteRequest,
     LeaseRequest,

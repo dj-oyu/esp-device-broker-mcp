@@ -11,13 +11,13 @@ from collections import deque
 
 import pytest
 
-from cardputer_mcp.serial_backend import (
+from esp_device_broker.serial_backend import (
     STALE_OPEN_FRAGMENT_MAX,
     Reader,
     SerialFailure,
     stale_open_fragment_length,
 )
-from cardputer_mcp.serial_diagnostics import sanitize_receive_summary
+from esp_device_broker.serial_diagnostics import sanitize_receive_summary
 
 # The two first lines reported in issue #111 (jobs A1c and A1b).
 FRAGMENT_A1C = b"I (147553) motion: ACC -625 9039 3522 mm/s2 GYR 0 0 0 mrad/s (of"

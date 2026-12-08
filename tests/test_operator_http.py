@@ -8,10 +8,10 @@ from test_http_integration import service as service
 from test_registry_http import RegistryService
 from test_registry_http import registry_service as registry_service
 
-from cardputer_mcp.backend import MockBackend
-from cardputer_mcp.broker import Broker
-from cardputer_mcp.client import call, connect
-from cardputer_mcp.models import Origin
+from esp_device_broker.backend import MockBackend
+from esp_device_broker.broker import Broker
+from esp_device_broker.client import call, connect
+from esp_device_broker.models import Origin
 
 LOCAL = "a" * 64
 REMOTE = "b" * 64

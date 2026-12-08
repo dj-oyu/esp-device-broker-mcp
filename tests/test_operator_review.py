@@ -8,11 +8,11 @@ from test_home_recovery import request as home_request
 from test_home_recovery import running as serial_running
 from test_pending_execution import running
 
-from cardputer_mcp import operator_review
-from cardputer_mcp.broker import BrokerError, digest_plan
-from cardputer_mcp.models import Origin
-from cardputer_mcp.operator_api import OperatorAPI
-from cardputer_mcp.store import Store
+from esp_device_broker import operator_review
+from esp_device_broker.broker import BrokerError, digest_plan
+from esp_device_broker.models import Origin
+from esp_device_broker.operator_api import OperatorAPI
+from esp_device_broker.store import Store
 
 STATES = ("queued", "running", "succeeded", "failed", "cancelled", "needs_review")
 

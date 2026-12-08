@@ -493,7 +493,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         raise SourceError("source_redirect_rejected")
 
 
-GITHUB_TOKEN_ENVIRONMENT = "CARDPUTER_GITHUB_TOKEN"
+GITHUB_TOKEN_ENVIRONMENT = "BROKER_GITHUB_TOKEN"
 _GITHUB_HOSTS = frozenset({"api.github.com", "codeload.github.com"})
 _GITHUB_TOKEN = re.compile(r"[A-Za-z0-9_\-]{20,255}")
 

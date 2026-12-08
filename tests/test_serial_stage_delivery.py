@@ -5,7 +5,7 @@ import asyncio
 import pytest
 from test_serial_observation import device
 
-from cardputer_mcp.serial_backend import SerialFailure
+from esp_device_broker.serial_backend import SerialFailure
 
 
 async def test_cancel_during_stage_drain_keeps_owner_and_never_reports_success(monkeypatch):

@@ -11,11 +11,11 @@ from typing import Any
 
 import pytest
 
-from cardputer_mcp import client_environment as environment
-from cardputer_mcp import env_file_writer as writer
-from cardputer_mcp.env_file_writer import EnvFileWriteError, check_env_file, prepare_env_write
-from cardputer_mcp.key_operator import KeyOperatorError, run
-from cardputer_mcp.key_registry import KeyRegistry
+from esp_device_broker import client_environment as environment
+from esp_device_broker import env_file_writer as writer
+from esp_device_broker.env_file_writer import EnvFileWriteError, check_env_file, prepare_env_write
+from esp_device_broker.key_operator import KeyOperatorError, run
+from esp_device_broker.key_registry import KeyRegistry
 
 OLD = "cpk_" + "a" * 32 + "." + "b" * 64
 NEW = "cpk_" + "c" * 32 + "." + "d" * 64
@@ -45,7 +45,7 @@ def account(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         return real_lstat(path)
 
     monkeypatch.setattr(Path, "lstat", fixture_lstat)
-    module = tmp_path / "adapter" / "src" / "cardputer_mcp" / "client_environment.py"
+    module = tmp_path / "adapter" / "src" / "esp_device_broker" / "client_environment.py"
     module.parent.mkdir(parents=True)
     module.touch()
     monkeypatch.setattr(environment, "__file__", str(module))
@@ -80,7 +80,7 @@ def assert_invalid(path: Path, code: str = "key_env_file_invalid") -> None:
 def test_replaces_only_key_value_preserving_bom_crlf_comments_and_url(env_path: Path) -> None:
     original = (
         b"\xef\xbb\xbf# private client\r\n\r\n  # MCP_AUTH_TOKEN=commented\r\n"
-        + b"CARDPUTER_BROKER_URL="
+        + b"BROKER_URL="
         + URL.encode()
         + b"\r\nMCP_AUTH_TOKEN="
         + OLD.encode()
@@ -103,7 +103,7 @@ def test_lf_file_without_trailing_newline_keeps_style(env_path: Path) -> None:
 @pytest.mark.parametrize(
     "original,expected",
     [
-        (b"CARDPUTER_BROKER_URL=" + URL.encode() + b"\r\n", b"\r\n"),
+        (b"BROKER_URL=" + URL.encode() + b"\r\n", b"\r\n"),
         (b"# only a comment", b"\n"),
         (b"", b"\n"),
     ],
@@ -122,7 +122,7 @@ def test_adds_key_line_when_missing(env_path: Path, original: bytes, expected: b
 def test_placeholder_key_from_documentation_is_replaced(env_path: Path) -> None:
     write_private(
         env_path,
-        "CARDPUTER_BROKER_URL=http://127.0.0.1:8765/mcp\n"
+        "BROKER_URL=http://127.0.0.1:8765/mcp\n"
         "MCP_AUTH_TOKEN=REPLACE_WITH_ISSUED_LOCAL_DEVELOPMENT_KEY\n",
     )
     prepare_env_write(env_path).commit(NEW)
@@ -144,9 +144,9 @@ def test_rejects_missing_file_and_relative_path(env_path: Path) -> None:
     [
         "UNKNOWN=1\n",
         "MCP_AUTH_TOKEN=" + OLD + "\nMCP_AUTH_TOKEN=" + OLD + "\n",
-        "CARDPUTER_BROKER_URL=https://example.invalid/mcp\n",
+        "BROKER_URL=https://example.invalid/mcp\n",
         "export MCP_AUTH_TOKEN=" + OLD + "\n",
-        "MCP_AUTH_TOKEN=" + OLD + "\rCARDPUTER_BROKER_URL=" + URL + "\n",
+        "MCP_AUTH_TOKEN=" + OLD + "\rBROKER_URL=" + URL + "\n",
     ],
 )
 def test_rejects_invalid_existing_content(env_path: Path, content: str) -> None:
@@ -371,7 +371,7 @@ def issue_displayed(keys_path: Path, factory: Factory) -> tuple[str, str]:
 
 
 def test_issue_writes_env_without_displaying_token(env_path: Path, keys_path: Path) -> None:
-    write_private(env_path, "CARDPUTER_BROKER_URL=" + URL + "\n")
+    write_private(env_path, "BROKER_URL=" + URL + "\n")
     factory = Factory()
     output = Terminal()
     result = run(
@@ -591,7 +591,7 @@ def test_interrupted_write_revokes_new_key_and_propagates(
 def test_cli_passes_write_env_and_prints_fixed_error_codes(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    from cardputer_mcp import cli
+    from esp_device_broker import cli
 
     seen: dict[str, Any] = {}
 

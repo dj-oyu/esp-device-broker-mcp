@@ -14,16 +14,16 @@ import test_flash_policy as flash_policy
 import test_source_snapshot as fixture
 from test_registry_http import registry_service as registry_service
 
-from cardputer_mcp import build_variant
-from cardputer_mcp import firmware_build as module
-from cardputer_mcp.build_locations import BuildLocationError, build_location, claim_build_directory
-from cardputer_mcp.config import BuildProject, SourceRepository
-from cardputer_mcp.firmware_build import FirmwareBuild, FixedDiagnosticFailure
-from cardputer_mcp.flash_binding import prepare_binding, validate_binding
-from cardputer_mcp.models import PrepareRequest, TestName
-from cardputer_mcp.public_reasons import PUBLIC_REASON_CODES, public_reason
-from cardputer_mcp.source_snapshot import SourceSnapshots, file_receipt, tree_hash
-from cardputer_mcp.store import Store
+from esp_device_broker import build_variant
+from esp_device_broker import firmware_build as module
+from esp_device_broker.build_locations import BuildLocationError, build_location, claim_build_directory
+from esp_device_broker.config import BuildProject, SourceRepository
+from esp_device_broker.firmware_build import FirmwareBuild, FixedDiagnosticFailure
+from esp_device_broker.flash_binding import prepare_binding, validate_binding
+from esp_device_broker.models import PrepareRequest, TestName
+from esp_device_broker.public_reasons import PUBLIC_REASON_CODES, public_reason
+from esp_device_broker.source_snapshot import SourceSnapshots, file_receipt, tree_hash
+from esp_device_broker.store import Store
 
 PROBE = b"CONFIG_PROBE=y\n# CONFIG_QUIET is not set\nCONFIG_LEVEL=3\n"
 ALT = b"CONFIG_PROBE=n\nCONFIG_QUIET=y\n"
@@ -335,7 +335,7 @@ def test_new_reason_codes_are_in_the_fixed_public_vocabulary():
 
 
 def test_submit_surface_accepts_variant_for_builds_only():
-    from cardputer_mcp.surface import SUBMIT_RULES, Kind, SubmitRequest
+    from esp_device_broker.surface import SUBMIT_RULES, Kind, SubmitRequest
 
     assert "variant" in SUBMIT_RULES[Kind.BUILD][1]
     for kind, (required, optional) in SUBMIT_RULES.items():
@@ -379,7 +379,7 @@ def test_registration_digest_inputs_are_unchanged():
         "target",
     ]
     if os.name == "nt":
-        from cardputer_mcp.registration_digest import project_digest, project_digests
+        from esp_device_broker.registration_digest import project_digest, project_digests
 
         base = Path("C:/pinbase1")
         project = BuildProject(
@@ -641,7 +641,7 @@ def test_variant_is_bound_into_plan_fingerprint_and_slot(harness):
     assert set(probe) == OLD_PLAN_KEYS | {"build_variant", "build_variant_sha256"}
     assert {plain["fingerprint"], probe["fingerprint"], alt["fingerprint"]}.__len__() == 3
     assert harness.builder.prepare("cardputer", "alice", receipt, "probe") == probe
-    from cardputer_mcp.build_locations import build_slot
+    from esp_device_broker.build_locations import build_slot
 
     environment = "e" * 64
     assert len({build_slot(item["fingerprint"], environment) for item in (plain, probe, alt)}) == 3
@@ -1034,7 +1034,7 @@ async def test_flash_binding_carries_one_consistent_variant_identity(env):
     binding = prepare_binding(env.broker, prepared["plan"])
     assert validate_binding(env.broker, binding, prepared["plan"])
     # Display only: the name appears in the job and recovery views, nowhere as a gate.
-    from cardputer_mcp import job_reads
+    from esp_device_broker import job_reads
 
     report = job_reads.recovery(env.broker, "alice")
     entries = [entry for device in report["devices"] for entry in device["lkg_history"]]
@@ -1058,7 +1058,7 @@ async def test_flash_binding_carries_one_consistent_variant_identity(env):
     indirect=True,
 )
 async def test_flash_binding_refuses_mismatched_or_unbound_variant_identity(env):
-    from cardputer_mcp.broker import BrokerError
+    from esp_device_broker.broker import BrokerError
 
     try:
         prepared = env.prepare("binding", build_job_id="build-one")
@@ -1070,7 +1070,7 @@ async def test_flash_binding_refuses_mismatched_or_unbound_variant_identity(env)
 
 
 async def test_recovery_view_omits_the_variant_for_ordinary_builds(env):
-    from cardputer_mcp import job_reads
+    from esp_device_broker import job_reads
 
     report = job_reads.recovery(env.broker, "alice")
     entries = [entry for device in report["devices"] for entry in device["lkg_history"]]
@@ -1101,7 +1101,7 @@ async def test_variant_build_over_authenticated_mcp(registry_service, tmp_path):
         pytest.skip("the build runs on the external Windows IDF contract")
     from test_source_snapshot import COMMIT, REPOSITORY
 
-    from cardputer_mcp.client import call, connect
+    from esp_device_broker.client import call, connect
 
     service = registry_service
     profile = tmp_path / "profile.ps1"

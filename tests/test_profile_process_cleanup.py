@@ -9,16 +9,16 @@ import pytest
 from test_broker import broker as broker
 from test_profile_jobs import register
 
-from cardputer_mcp import build_process
-from cardputer_mcp.broker import BrokerError
-from cardputer_mcp.models import (
+from esp_device_broker import build_process
+from esp_device_broker.broker import BrokerError
+from esp_device_broker.models import (
     AcquireRequest,
     CancelRequest,
     ExecuteRequest,
     Origin,
     PrepareRequest,
 )
-from cardputer_mcp.models import TestName as Action
+from esp_device_broker.models import TestName as Action
 
 
 @pytest.mark.parametrize(

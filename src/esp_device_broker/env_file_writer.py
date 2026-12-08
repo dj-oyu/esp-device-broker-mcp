@@ -3,7 +3,7 @@
 Used only by the explicit local ``keys issue/rotate --write-env`` operator
 command. The target must already exist and pass the same location, link,
 identity, size and grammar checks the stdio adapter applies when reading it
-(:mod:`cardputer_mcp.client_environment`). Only the ``CARDPUTER_CLIENT_KEY``
+(:mod:`esp_device_broker.client_environment`). Only the ``MCP_AUTH_TOKEN``
 value changes (a key line is appended when the file has none); every other
 byte, the BOM and the newline style are preserved.
 

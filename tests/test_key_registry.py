@@ -10,14 +10,14 @@ from pathlib import Path
 
 import pytest
 
-from cardputer_mcp.key_registry import (
+from esp_device_broker.key_registry import (
     DEFAULT_TTL_SECONDS,
     MAX_TTL_SECONDS,
     KeyPrincipal,
     KeyRegistry,
     KeyRegistryError,
 )
-from cardputer_mcp.models import Origin
+from esp_device_broker.models import Origin
 
 
 class SyntheticSources:

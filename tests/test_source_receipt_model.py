@@ -21,15 +21,15 @@ from unittest.mock import patch
 
 from pydantic import ValidationError
 
-from cardputer_mcp import source_payloads, source_snapshot
-from cardputer_mcp.config import BuildProject, Settings, SourceRepository
-from cardputer_mcp.source_payloads import metadata
-from cardputer_mcp.source_receipt_model import (
+from esp_device_broker import source_payloads, source_snapshot
+from esp_device_broker.config import BuildProject, Settings, SourceRepository
+from esp_device_broker.source_payloads import metadata
+from esp_device_broker.source_receipt_model import (
     ListedSourceReceipt,
     ResolvedSourceReceipt,
     supported_schema,
 )
-from cardputer_mcp.source_snapshot import (
+from esp_device_broker.source_snapshot import (
     SourceError,
     SourceSnapshots,
     canonical,

@@ -9,9 +9,9 @@ from unittest.mock import Mock
 import httpx2
 import pytest
 
-from cardputer_mcp import cli
-from cardputer_mcp.http_diagnostics import DenialReason
-from cardputer_mcp.operator_client import (
+from esp_device_broker import cli
+from esp_device_broker.http_diagnostics import DenialReason
+from esp_device_broker.operator_client import (
     OperatorClient,
     OperatorClientError,
     parse_http_diagnostics,
@@ -90,8 +90,8 @@ def test_cli_reads_only_resident_diagnostics_and_uses_selected_port(
         return httpx2.Response(200, json={**snapshot(), "debug": "synthetic-response-secret"})
 
     install_transport(monkeypatch, handler)
-    monkeypatch.setenv("CARDPUTER_LOCAL_TOKEN", TOKEN)
-    monkeypatch.setenv("CARDPUTER_REMOTE_TOKEN", "b" * 64)
+    monkeypatch.setenv("BROKER_LOCAL_TOKEN", TOKEN)
+    monkeypatch.setenv("BROKER_REMOTE_TOKEN", "b" * 64)
     unused = {
         name: Mock(side_effect=AssertionError(f"Unexpected {name}"))
         for name in ("load_settings", "create_app", "manage_keys", "inventory_json", "run_client")
@@ -160,8 +160,8 @@ def test_cli_missing_local_token_does_not_fall_back_to_remote_token(
 ) -> None:
     client = Mock()
     monkeypatch.setattr(cli, "OperatorClient", client)
-    monkeypatch.delenv("CARDPUTER_LOCAL_TOKEN", raising=False)
-    monkeypatch.setenv("CARDPUTER_REMOTE_TOKEN", "b" * 64)
+    monkeypatch.delenv("BROKER_LOCAL_TOKEN", raising=False)
+    monkeypatch.setenv("BROKER_REMOTE_TOKEN", "b" * 64)
     monkeypatch.setattr(
         "sys.argv", ["cardputer", "--auth-source", "environment", "http-diagnostics"]
     )
@@ -186,7 +186,7 @@ def test_cli_http_failure_does_not_echo_bodies_headers_or_secrets(
             headers={"Location": "https://example.invalid/synthetic-location-secret"},
         ),
     )
-    monkeypatch.setenv("CARDPUTER_LOCAL_TOKEN", TOKEN)
+    monkeypatch.setenv("BROKER_LOCAL_TOKEN", TOKEN)
     monkeypatch.setattr(
         "sys.argv", ["cardputer", "--auth-source", "environment", "http-diagnostics"]
     )
@@ -205,7 +205,7 @@ def test_cli_rejects_remote_destination_before_http(
 ) -> None:
     http = Mock()
     monkeypatch.setattr(httpx2, "Client", http)
-    monkeypatch.setenv("CARDPUTER_LOCAL_TOKEN", TOKEN)
+    monkeypatch.setenv("BROKER_LOCAL_TOKEN", TOKEN)
     monkeypatch.setattr(
         "sys.argv",
         [
@@ -297,7 +297,7 @@ def test_cli_malformed_context_does_not_echo_untrusted_fields(
     data = context_snapshot()
     data["last_denial"]["context"]["forwarding_headers"] = ["synthetic-secret"]
     install_transport(monkeypatch, lambda _: httpx2.Response(200, json=data))
-    monkeypatch.setenv("CARDPUTER_LOCAL_TOKEN", TOKEN)
+    monkeypatch.setenv("BROKER_LOCAL_TOKEN", TOKEN)
     monkeypatch.setattr(
         "sys.argv", ["cardputer", "--auth-source", "environment", "http-diagnostics"]
     )

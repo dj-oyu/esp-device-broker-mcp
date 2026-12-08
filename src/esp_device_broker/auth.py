@@ -27,8 +27,8 @@ _MAX_BYTES = 4096
 _TOKEN = re.compile(r"[a-f0-9]{64}\Z")
 _EPOCH = re.compile(r"[a-f0-9]{32}\Z")
 _ENVIRONMENT = {
-    Origin.LOCAL: "CARDPUTER_LOCAL_TOKEN",
-    Origin.REMOTE: "CARDPUTER_REMOTE_TOKEN",
+    Origin.LOCAL: "BROKER_LOCAL_TOKEN",
+    Origin.REMOTE: "BROKER_REMOTE_TOKEN",
 }
 
 

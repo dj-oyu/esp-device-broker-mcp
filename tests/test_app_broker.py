@@ -6,12 +6,12 @@ import json
 import pytest
 from test_registry_http import registry_service as registry_service
 
-from cardputer_mcp.app_client import AppSessionClient
-from cardputer_mcp.app_models import AppEventsRequest, AppSessionOptions
-from cardputer_mcp.broker import Broker, BrokerError
-from cardputer_mcp.client import call, connect
-from cardputer_mcp.config import Settings
-from cardputer_mcp.models import (
+from esp_device_broker.app_client import AppSessionClient
+from esp_device_broker.app_models import AppEventsRequest, AppSessionOptions
+from esp_device_broker.broker import Broker, BrokerError
+from esp_device_broker.client import call, connect
+from esp_device_broker.config import Settings
+from esp_device_broker.models import (
     AcquireRequest,
     CancelRequest,
     ExecuteRequest,
@@ -19,7 +19,7 @@ from cardputer_mcp.models import (
     Origin,
     PrepareRequest,
 )
-from cardputer_mcp.models import TestName as Workflow
+from esp_device_broker.models import TestName as Workflow
 
 
 @pytest.mark.parametrize("cancelled", [False, True])

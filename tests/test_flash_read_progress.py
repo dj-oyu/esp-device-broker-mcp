@@ -6,8 +6,8 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from cardputer_mcp.flash_lifecycle import FlashFailure
-from cardputer_mcp.flash_read_progress import ReadProgress
+from esp_device_broker.flash_lifecycle import FlashFailure
+from esp_device_broker.flash_read_progress import ReadProgress
 
 
 class ReadProgressTests(unittest.TestCase):

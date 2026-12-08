@@ -1,7 +1,7 @@
 [project]
-name = "cardputer-device-mcp"
+name = "esp-device-broker-mcp"
 version = "0.14.0rc3"
-description = "A single-owner, mock-first Cardputer device broker over MCP"
+description = "A single-owner, mock-first ESP device broker over MCP"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -17,14 +17,14 @@ dependencies = [
 ]
 
 [project.scripts]
-cardputer = "cardputer_mcp.cli:main"
+esp-broker = "esp_device_broker.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.12.19,<0.13"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
-module-name = "cardputer_mcp"
+module-name = "esp_device_broker"
 
 [dependency-groups]
 dev = ["pytest>=9,<10", "pytest-asyncio>=1.4,<2", "ruff>=0.16,<0.17", "mypy>=2.4,<3", "types-pyserial>=3.5"]
@@ -43,4 +43,4 @@ ignore = ["ASYNC110"]  # CLI polls a remote job; no in-process event is availabl
 [tool.mypy]
 python_version = "3.11"
 strict = true
-files = ["src/cardputer_mcp"]
+files = ["src/esp_device_broker"]

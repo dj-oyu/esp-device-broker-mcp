@@ -6,9 +6,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from cardputer_mcp.broker import Broker
-from cardputer_mcp.config import Settings
-from cardputer_mcp.models import TestName
+from esp_device_broker.broker import Broker
+from esp_device_broker.config import Settings
+from esp_device_broker.models import TestName
 
 
 def _broker(root: Path) -> Broker:

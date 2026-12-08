@@ -12,13 +12,13 @@ import pytest
 import uvicorn
 from server_ready import LOG_LEVEL, wait_until_started
 
-from cardputer_mcp import cli
-from cardputer_mcp.auth import AuthError, AuthState
-from cardputer_mcp.broker import Broker
-from cardputer_mcp.client import call, connect
-from cardputer_mcp.config import Settings
-from cardputer_mcp.models import Origin
-from cardputer_mcp.server import create_app
+from esp_device_broker import cli
+from esp_device_broker.auth import AuthError, AuthState
+from esp_device_broker.broker import Broker
+from esp_device_broker.client import call, connect
+from esp_device_broker.config import Settings
+from esp_device_broker.models import Origin
+from esp_device_broker.server import create_app
 
 LOCAL = "a" * 64
 REMOTE = "b" * 64
@@ -49,11 +49,11 @@ async def authenticated_mock(
     resident = Broker(settings, lock_path=tmp_path / "device.lockfile")
     auth = None
     if request.param == "environment":
-        monkeypatch.setenv("CARDPUTER_LOCAL_TOKEN", LOCAL)
-        monkeypatch.setenv("CARDPUTER_REMOTE_TOKEN", REMOTE)
+        monkeypatch.setenv("BROKER_LOCAL_TOKEN", LOCAL)
+        monkeypatch.setenv("BROKER_REMOTE_TOKEN", REMOTE)
     else:
-        monkeypatch.delenv("CARDPUTER_LOCAL_TOKEN", raising=False)
-        monkeypatch.delenv("CARDPUTER_REMOTE_TOKEN", raising=False)
+        monkeypatch.delenv("BROKER_LOCAL_TOKEN", raising=False)
+        monkeypatch.delenv("BROKER_REMOTE_TOKEN", raising=False)
         auth = AuthState({Origin.LOCAL: LOCAL, Origin.REMOTE: REMOTE})
     app = create_app(settings, resident, require_auth=True, auth=auth)
     server = uvicorn.Server(
@@ -164,8 +164,8 @@ async def test_authenticated_mock_binds_all_session_actions_to_origin(
 async def test_authenticated_mock_missing_environment_fails_closed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.delenv("CARDPUTER_LOCAL_TOKEN", raising=False)
-    monkeypatch.delenv("CARDPUTER_REMOTE_TOKEN", raising=False)
+    monkeypatch.delenv("BROKER_LOCAL_TOKEN", raising=False)
+    monkeypatch.delenv("BROKER_REMOTE_TOKEN", raising=False)
     settings = Settings(state_dir=tmp_path / "state")
     resident = Broker(settings, lock_path=tmp_path / "device.lockfile")
     app = create_app(settings, resident, require_auth=True)

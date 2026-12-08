@@ -109,7 +109,7 @@ def device_lock_path(backend: str = "mock", device_key: str | None = None) -> Pa
             raise BrokerError("cannot_resolve_os_user")
         identity = buffer.value
     user_key = hashlib.sha256(identity.encode()).hexdigest()[:16]
-    directory = Path(tempfile.gettempdir()) / f"cardputer-mcp-{user_key}"
+    directory = Path(tempfile.gettempdir()) / f"esp-broker-{user_key}"
     directory.mkdir(mode=0o700, exist_ok=True)
     if directory.is_symlink():
         raise BrokerError("unsafe_lock_directory")

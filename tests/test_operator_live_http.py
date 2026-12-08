@@ -13,21 +13,21 @@ from test_authenticated_mock import authenticated_mock as authenticated_mock
 from test_authenticated_mock import event_loop_policy as event_loop_policy
 from test_operator_timeline import prepare, running
 
-from cardputer_mcp import cli, operator_live
-from cardputer_mcp.auth import AuthState
-from cardputer_mcp.broker import Broker, RetainedDeviceObservation, digest_plan
-from cardputer_mcp.build_logs import BuildLogs
-from cardputer_mcp.config import SerialSettings, Settings
-from cardputer_mcp.device_observation import DeviceLogCollector
-from cardputer_mcp.gui_live_state import LiveState, apply, begin
-from cardputer_mcp.gui_live_transport import EventStreamParser
-from cardputer_mcp.models import Origin
-from cardputer_mcp.models import TestName as Action
-from cardputer_mcp.operator_api import OperatorAPI
-from cardputer_mcp.operator_live import OperatorLive
-from cardputer_mcp.ports import DeviceSelector, PortInfo
-from cardputer_mcp.serial_backend import SerialBackend
-from cardputer_mcp.server import create_app
+from esp_device_broker import cli, operator_live
+from esp_device_broker.auth import AuthState
+from esp_device_broker.broker import Broker, RetainedDeviceObservation, digest_plan
+from esp_device_broker.build_logs import BuildLogs
+from esp_device_broker.config import SerialSettings, Settings
+from esp_device_broker.device_observation import DeviceLogCollector
+from esp_device_broker.gui_live_state import LiveState, apply, begin
+from esp_device_broker.gui_live_transport import EventStreamParser
+from esp_device_broker.models import Origin
+from esp_device_broker.models import TestName as Action
+from esp_device_broker.operator_api import OperatorAPI
+from esp_device_broker.operator_live import OperatorLive
+from esp_device_broker.ports import DeviceSelector, PortInfo
+from esp_device_broker.serial_backend import SerialBackend
+from esp_device_broker.server import create_app
 
 LOCAL = "a" * 64
 REMOTE = "b" * 64

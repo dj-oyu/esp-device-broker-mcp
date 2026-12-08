@@ -8,10 +8,10 @@ import sys
 import pytest
 from filelock import FileLock
 
-from cardputer_mcp import cli
-from cardputer_mcp.history_archive import HistoryArchiveError, archive_history
-from cardputer_mcp.job_logs import DATABASE_NAME, JobLogStore
-from cardputer_mcp.store import ARCHIVE_TABLES, Store
+from esp_device_broker import cli
+from esp_device_broker.history_archive import HistoryArchiveError, archive_history
+from esp_device_broker.job_logs import DATABASE_NAME, JobLogStore
+from esp_device_broker.store import ARCHIVE_TABLES, Store
 
 PRINCIPAL = "ephemeral:local_cli"
 

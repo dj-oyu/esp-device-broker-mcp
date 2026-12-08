@@ -4,8 +4,8 @@ import json
 import sqlite3
 import threading
 
-from cardputer_mcp import job_logs
-from cardputer_mcp.job_logs import JobLogStore
+from esp_device_broker import job_logs
+from esp_device_broker.job_logs import JobLogStore
 
 OWNER = "key:owner"
 

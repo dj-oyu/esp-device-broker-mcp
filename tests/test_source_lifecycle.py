@@ -12,11 +12,11 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from cardputer_mcp.firmware_source import FirmwareSource
-from cardputer_mcp.source_payloads import _reclaim
-from cardputer_mcp.source_resources import resource_report
-from cardputer_mcp.source_retention import retention_evidence
-from cardputer_mcp.source_snapshot import (
+from esp_device_broker.firmware_source import FirmwareSource
+from esp_device_broker.source_payloads import _reclaim
+from esp_device_broker.source_resources import resource_report
+from esp_device_broker.source_retention import retention_evidence
+from esp_device_broker.source_snapshot import (
     SourceError,
     SourceSnapshots,
     canonical,
@@ -24,7 +24,7 @@ from cardputer_mcp.source_snapshot import (
     file_receipt,
     tree_hash,
 )
-from cardputer_mcp.store import Store
+from esp_device_broker.store import Store
 
 
 class CacheFixture:
@@ -66,7 +66,7 @@ class CacheFixture:
                 "source_sha256": digest(canonical(files)),
             }
 
-        self.archives = patch("cardputer_mcp.source_snapshot.RepositoryArchives.fetch", fetch)
+        self.archives = patch("esp_device_broker.source_snapshot.RepositoryArchives.fetch", fetch)
         self.archives.start()
         self.addCleanup(self.archives.stop)
 
@@ -114,10 +114,10 @@ class SourceLifecycleTests(CacheFixture, unittest.TestCase):
         """One resident payload slot and a small receipt budget."""
         stack = contextlib.ExitStack()
         self.addCleanup(stack.close)
-        stack.enter_context(patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=1))
+        stack.enter_context(patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=1))
         for module in ("source_snapshot", "source_payloads"):
             stack.enter_context(
-                patch(f"cardputer_mcp.{module}.EVIDENCE_SNAPSHOTS", evidence_snapshots)
+                patch(f"esp_device_broker.{module}.EVIDENCE_SNAPSHOTS", evidence_snapshots)
             )
 
     def receipt_dirs(self):
@@ -221,7 +221,7 @@ class SourceLifecycleTests(CacheFixture, unittest.TestCase):
         self.assertIn(first[0]["source_receipt"], policy["protected"])
         self.assertIn(first[1]["source_receipt"], policy["protected"])
         self.assertNotIn(first[2]["source_receipt"], policy["protected"])
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=3):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=3):
             self.fetch(4)
         self.assertTrue(self.payload(first[0]).exists())
         self.assertTrue(self.payload(first[1]).exists())
@@ -301,7 +301,7 @@ class SourceLifecycleTests(CacheFixture, unittest.TestCase):
             },
             "running",
         )
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=1):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=1):
             with self.assertRaisesRegex(SourceError, "source_cache_protected"):
                 self.fetch(2)
         self.assertTrue(self.payload(first).exists())
@@ -326,8 +326,8 @@ class SourceLifecycleTests(CacheFixture, unittest.TestCase):
 
     def test_reference_truncation_unresolved_recovery_fail_closed(self):
         first = self.fetch(1)
-        with patch("cardputer_mcp.source_retention.REFERENCE_LIMIT", 0):
-            with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=1):
+        with patch("esp_device_broker.source_retention.REFERENCE_LIMIT", 0):
+            with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=1):
                 with self.assertRaisesRegex(SourceError, "source_cache_references_incomplete"):
                     self.fetch(2)
         self.assertTrue(self.payload(first).exists())
@@ -341,14 +341,14 @@ class SourceLifecycleTests(CacheFixture, unittest.TestCase):
         first = self.fetch(1)
         self.store.db.execute("UPDATE plans SET payload='{}'")
         self.assertFalse(self.evidence()["complete"])
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=1):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=1):
             with self.assertRaisesRegex(SourceError, "source_cache_references_incomplete"):
                 self.fetch(2)
         self.assertTrue(self.payload(first).exists())
 
     def test_published_without_durable_success_is_neither_reused_nor_reclaimed(self):
         first = self.fetch(1, commit=False)
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=1):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=1):
             with self.assertRaisesRegex(SourceError, "source_cache_protected"):
                 self.fetch(1, "repeat")
         self.assertTrue(self.payload(first).exists())
@@ -362,20 +362,20 @@ class SourceLifecycleTests(CacheFixture, unittest.TestCase):
         receipt = first["source_receipt"]
         value = self.snapshots.resolve("fixture", receipt, "owner")[1]
         raw = self.payload(first).parent.joinpath("receipt.json").read_bytes()
-        with patch("cardputer_mcp.source_payloads.shutil.rmtree", side_effect=OSError("synthetic")):
+        with patch("esp_device_broker.source_payloads.shutil.rmtree", side_effect=OSError("synthetic")):
             with self.assertRaisesRegex(SourceError, "source_cleanup_unconfirmed"):
                 _reclaim(self.snapshots, self.plan(2), receipt, value, lambda: True)
         self.assertTrue(self.snapshots.uncertain)
         self.snapshots = SourceSnapshots(self.settings)
         self.snapshots.retention = self.evidence
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=1):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=1):
             self.fetch(2)
         self.assertEqual(self.payload(first).parent.joinpath("receipt.json").read_bytes(), raw)
         self.assertFalse((self.payload(first).parent / "reclaiming").exists())
 
     def test_cancel_before_reclaim_keeps_payload(self):
         first = self.fetch(1)
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=1):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=1):
             with self.assertRaisesRegex(SourceError, "source_fetch_interrupted"):
                 self.fetch(2, live=lambda: False)
         self.assertTrue(self.payload(first).exists())
@@ -383,7 +383,7 @@ class SourceLifecycleTests(CacheFixture, unittest.TestCase):
     def test_terminal_failed_publication_reclaimed_but_never_reused(self):
         first = self.fetch(1, commit=False)
         self.store.set_job("source-1", "failed", "synthetic_final_failure")
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=1):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=1):
             second = self.fetch(1, "retry")
         self.assertNotEqual(first["source_receipt"], second["source_receipt"])
         self.assertFalse(self.payload(first).exists())
@@ -394,7 +394,7 @@ class SourceLifecycleTests(CacheFixture, unittest.TestCase):
         with patch.object(self.store, "record_source_publication", lambda *args: None):
             first = self.fetch(1, commit=False)
         self.store.set_job("source-1", "failed", "synthetic_failure")
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=1):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=1):
             with self.assertRaisesRegex(SourceError, "source_cache_protected"):
                 self.fetch(2)
         self.assertTrue(self.payload(first).exists())
@@ -442,7 +442,7 @@ class SourceLifecycleTests(CacheFixture, unittest.TestCase):
     def test_two_real_fetches_cannot_download_or_reserve_concurrently(self):
         entered, release = threading.Event(), threading.Event()
         original = self.snapshots.__class__
-        from cardputer_mcp.source_snapshot import RepositoryArchives
+        from esp_device_broker.source_snapshot import RepositoryArchives
 
         fetch = RepositoryArchives.fetch
         results, errors = [], []
@@ -496,12 +496,12 @@ class SourceLifecycleTests(CacheFixture, unittest.TestCase):
         )
         (pending / "source").mkdir()
         (pending / "source" / "partial.c").write_text("interrupted")
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=1):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=1):
             self.fetch(2)
         self.assertFalse(pending.exists())
         unknown = root / ("pending-" + "b" * 32)
         unknown.mkdir()
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=1):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=1):
             with self.assertRaisesRegex(SourceError, "source_cache_protected"):
                 self.fetch(3)
         self.assertTrue(unknown.exists())
@@ -528,7 +528,7 @@ class SourceLifecycleTests(CacheFixture, unittest.TestCase):
         first = self.fetch(1)
         unknown = self.root / "cache" / ("f" * 64)
         unknown.mkdir()
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=2):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=2):
             self.fetch(2)
         self.assertTrue(unknown.exists())
         self.assertFalse(self.payload(first).exists())
@@ -541,7 +541,7 @@ class SourceLifecycleTests(CacheFixture, unittest.TestCase):
             os.link(data, outside)
         except OSError:
             self.skipTest("hardlinks unavailable")
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=1):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=1):
             with self.assertRaisesRegex(SourceError, "source_linked_path_rejected"):
                 self.fetch(2)
         self.assertTrue(data.exists())
@@ -560,7 +560,7 @@ class SourceLifecycleTests(CacheFixture, unittest.TestCase):
     def test_unreferenced_payload_with_changed_content_is_healed_during_eviction(self):
         first = self.fetch(1)
         (self.payload(first) / "extra").write_text("stray bytecode")
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=1):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=1):
             stages = self.stages_of(2, "source-2")
         self.assertIn("source_reclaim_corrupt_payload", stages)
         self.assertNotIn("source_reclaim_unreferenced_payload", stages)
@@ -572,14 +572,14 @@ class SourceLifecycleTests(CacheFixture, unittest.TestCase):
         first, second = self.fetch(1), self.fetch(2)
         (self.payload(first) / "CMakeLists.txt").write_bytes(b"x")
         (self.payload(second) / "CMakeLists.txt").unlink()
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=2):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=2):
             self.fetch(3)
             self.fetch(4)
         self.assertFalse(self.payload(first).exists() or self.payload(second).exists())
 
     def test_intact_payload_is_still_reclaimed_with_the_ordinary_stage(self):
         first = self.fetch(1)
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=1):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=1):
             stages = self.stages_of(2, "source-2")
         self.assertIn("source_reclaim_unreferenced_payload", stages)
         self.assertNotIn("source_reclaim_corrupt_payload", stages)
@@ -599,7 +599,7 @@ class SourceLifecycleTests(CacheFixture, unittest.TestCase):
             },
             "running",
         )
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=1):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=1):
             with self.assertRaisesRegex(SourceError, "source_cache_protected"):
                 self.fetch(2)
         self.assertTrue((self.payload(first) / "extra").exists())
@@ -607,7 +607,7 @@ class SourceLifecycleTests(CacheFixture, unittest.TestCase):
     def test_linked_or_unknown_entries_are_never_deleted_even_when_unreferenced(self):
         first = self.fetch(1)
         os.link(self.payload(first) / "CMakeLists.txt", self.payload(first) / "alias")
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=1):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=1):
             with self.assertRaisesRegex(SourceError, "source_linked_path_rejected"):
                 self.fetch(2)
         self.assertTrue((self.payload(first) / "alias").exists())
@@ -657,7 +657,7 @@ class SourceLifecycleTests(CacheFixture, unittest.TestCase):
             self.assertFalse(thread.is_alive())
             script = (
                 "from pathlib import Path; import sys; "
-                "from cardputer_mcp.source_cache_lock import CacheLock; "
+                "from esp_device_broker.source_cache_lock import CacheLock; "
                 "lock=CacheLock(); "
                 "\ntry:\n with lock.hold(Path(sys.argv[1]),Path(sys.argv[2]),write=False): pass"
                 "\nexcept ValueError as e:\n print(str(e))"

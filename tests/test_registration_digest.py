@@ -8,16 +8,16 @@ from pathlib import Path
 
 from test_source_lifecycle import CacheFixture
 
-from cardputer_mcp.config import BuildProject, RegisteredBuildTool, SourceRepository
-from cardputer_mcp.flash_models import FlashDevice
-from cardputer_mcp.registration_digest import (
+from esp_device_broker.config import BuildProject, RegisteredBuildTool, SourceRepository
+from esp_device_broker.flash_models import FlashDevice
+from esp_device_broker.registration_digest import (
     flash_digest,
     flash_digests,
     project_digest,
     project_digests,
     source_digest,
 )
-from cardputer_mcp.source_snapshot import SourceError, SourceSnapshots, registration_digest
+from esp_device_broker.source_snapshot import SourceError, SourceSnapshots, registration_digest
 
 BASE = Path(tempfile.gettempdir()).resolve() / "registration-digest-fixture"
 

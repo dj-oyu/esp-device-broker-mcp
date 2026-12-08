@@ -5,9 +5,9 @@ from contextlib import asynccontextmanager
 
 import pytest
 
-from cardputer_mcp.broker import Broker, BrokerError
-from cardputer_mcp.config import Settings
-from cardputer_mcp.models import (
+from esp_device_broker.broker import Broker, BrokerError
+from esp_device_broker.config import Settings
+from esp_device_broker.models import (
     AcquireRequest,
     CancelRequest,
     ExecuteRequest,
@@ -229,7 +229,7 @@ async def test_request_callback_races_cannot_enqueue(tmp_path, mutation, monkeyp
                 broker._store().db.commit()
             return True
 
-        from cardputer_mcp.plan_approval import PlanApprovals
+        from esp_device_broker.plan_approval import PlanApprovals
 
         original = PlanApprovals.validate_current
 

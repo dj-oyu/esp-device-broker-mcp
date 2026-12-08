@@ -10,10 +10,10 @@ Mock backend only; no hardware. See docs/redesign/contracts/jobs.md section 1.3 
 import pytest
 from test_pending_execution import prepare, running, submit
 
-from cardputer_mcp.backend import BackendResult, DeviceDisconnected, DeviceOperationFailure
-from cardputer_mcp.models import PrepareRequest
-from cardputer_mcp.models import TestName as Action
-from cardputer_mcp.source_snapshot import SourceError
+from esp_device_broker.backend import BackendResult, DeviceDisconnected, DeviceOperationFailure
+from esp_device_broker.models import PrepareRequest
+from esp_device_broker.models import TestName as Action
+from esp_device_broker.source_snapshot import SourceError
 
 JOB = "submitted"
 LATER = "later"

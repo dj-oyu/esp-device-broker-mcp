@@ -8,10 +8,10 @@ from contextlib import contextmanager, nullcontext
 import pytest
 from test_flash_policy import env as env
 
-from cardputer_mcp.broker import BrokerError
-from cardputer_mcp.flash_binding import prepare_binding
-from cardputer_mcp.models import ExecuteRequest, LeaseRequest, Origin, PrepareRequest
-from cardputer_mcp.models import TestName as Action
+from esp_device_broker.broker import BrokerError
+from esp_device_broker.flash_binding import prepare_binding
+from esp_device_broker.models import ExecuteRequest, LeaseRequest, Origin, PrepareRequest
+from esp_device_broker.models import TestName as Action
 
 
 @contextmanager

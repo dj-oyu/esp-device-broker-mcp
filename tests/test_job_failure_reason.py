@@ -2,8 +2,8 @@
 
 import unittest
 
-from cardputer_mcp.device_faults import fault_category, fault_detail
-from cardputer_mcp.job_failure_reason import REASON_LABELS, failure_reason
+from esp_device_broker.device_faults import fault_category, fault_detail
+from esp_device_broker.job_failure_reason import REASON_LABELS, failure_reason
 
 
 class FailureReasonTests(unittest.TestCase):

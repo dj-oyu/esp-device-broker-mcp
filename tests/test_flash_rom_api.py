@@ -19,7 +19,7 @@ if esptool.__version__ != "5.1.0":
     raise unittest.SkipTest("esptool 5.1.0 required; no SDK fallback")
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from cardputer_mcp.flash_worker import run_job
+from esp_device_broker.flash_worker import run_job
 
 
 class PinnedROMReadTests(unittest.TestCase):
@@ -68,7 +68,7 @@ class PinnedROMReadTests(unittest.TestCase):
         clock = itertools.count(0, 6)
         with (
             tempfile.TemporaryDirectory() as temp,
-            patch("cardputer_mcp.flash_worker.time.monotonic", side_effect=lambda: next(clock)),
+            patch("esp_device_broker.flash_worker.time.monotonic", side_effect=lambda: next(clock)),
         ):
             result = run_job(
                 {

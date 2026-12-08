@@ -27,8 +27,8 @@ import pytest
 from test_flash_policy import env as env
 from test_pending_execution import prepare, running, submit
 
-from cardputer_mcp import flash_binding, registration_digest
-from cardputer_mcp.broker import BrokerError
+from esp_device_broker import flash_binding, registration_digest
+from esp_device_broker.broker import BrokerError
 
 JOB = "submitted"
 ALLOW, DENY, RAISE = "allow", "deny", "raise"
@@ -42,7 +42,7 @@ def patch_everywhere(mp, name, value):
         "flash_digests": registration_digest.flash_digests,
     }[name]
     for module_name, module in tuple(sys.modules.items()):
-        if module_name.startswith("cardputer_mcp") and getattr(module, name, None) is original:
+        if module_name.startswith("esp_device_broker") and getattr(module, name, None) is original:
             mp.setattr(module, name, value)
 
 

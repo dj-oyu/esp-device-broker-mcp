@@ -8,9 +8,9 @@ from types import SimpleNamespace
 import pytest
 from test_registry_http import registry_service as registry_service
 
-from cardputer_mcp import mcp_diagnostics as diagnostic
-from cardputer_mcp.mcp_diagnostics import MCPDiagnosticsError, parse_summary, probe
-from cardputer_mcp.operator_client import OperatorClient, OperatorClientError
+from esp_device_broker import mcp_diagnostics as diagnostic
+from esp_device_broker.mcp_diagnostics import MCPDiagnosticsError, parse_summary, probe
+from esp_device_broker.operator_client import OperatorClient, OperatorClientError
 
 
 def summary():

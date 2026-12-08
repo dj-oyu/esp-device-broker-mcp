@@ -5,15 +5,15 @@ from pathlib import Path
 import pytest
 from filelock import FileLock
 
-from cardputer_mcp import cli
-from cardputer_mcp.operator import acknowledge_device_request_recovery
-from cardputer_mcp.store import Store
+from esp_device_broker import cli
+from esp_device_broker.operator import acknowledge_device_request_recovery
+from esp_device_broker.store import Store
 
 
 def test_session_cli_never_accepts_raw_resume_argument():
     parser = cli.parser()
     args = parser.parse_args(["work-request", "--wait-seconds", "17"])
-    assert args.resume_env == "CARDPUTER_WORK_RESUME_TOKEN"
+    assert args.resume_env == "BROKER_WORK_RESUME_TOKEN"
     assert args.wait_seconds == 17
     with pytest.raises(SystemExit):
         parser.parse_args(["work-resume", "--resume-token", "a" * 64])

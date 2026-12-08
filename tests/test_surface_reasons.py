@@ -12,8 +12,8 @@ from typing import Any
 import pytest
 from surface_harness import REMOTE, lease, raw, serve, ticket
 
-from cardputer_mcp import continuation
-from cardputer_mcp.client import call, connect
+from esp_device_broker import continuation
+from esp_device_broker.client import call, connect
 
 TOKEN = "c" * 64
 NO_PLAN = "f" * 64

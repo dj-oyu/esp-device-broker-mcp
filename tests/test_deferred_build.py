@@ -6,9 +6,9 @@ import pytest
 from test_profile_jobs import register
 from test_registry_http import registry_service as registry_service
 
-from cardputer_mcp.broker import digest_plan
-from cardputer_mcp.models import ExecuteRequest, PrepareRequest
-from cardputer_mcp.models import TestName as Action
+from esp_device_broker.broker import digest_plan
+from esp_device_broker.models import ExecuteRequest, PrepareRequest
+from esp_device_broker.models import TestName as Action
 
 RECEIPT = "a" * 64
 

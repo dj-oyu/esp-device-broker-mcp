@@ -13,7 +13,7 @@ from typing import Any
 from test_registry_http import LOCAL, REMOTE
 from test_registry_http import registry_service as registry_service
 
-from cardputer_mcp.client import connect
+from esp_device_broker.client import connect
 
 JOB = "secret-job"
 

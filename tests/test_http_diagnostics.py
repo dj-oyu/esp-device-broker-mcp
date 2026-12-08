@@ -8,13 +8,13 @@ import pytest
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from test_authenticated_mock import authenticated_mock as authenticated_mock
 
-from cardputer_mcp.backend import MockBackend
-from cardputer_mcp.broker import Broker
-from cardputer_mcp.client import connect
-from cardputer_mcp.http_diagnostics import DenialReason, HTTPDiagnostics
-from cardputer_mcp.models import Origin
-from cardputer_mcp.operator_api import OperatorAPI
-from cardputer_mcp.server import LoopbackOnly, Principal
+from esp_device_broker.backend import MockBackend
+from esp_device_broker.broker import Broker
+from esp_device_broker.client import connect
+from esp_device_broker.http_diagnostics import DenialReason, HTTPDiagnostics
+from esp_device_broker.models import Origin
+from esp_device_broker.operator_api import OperatorAPI
+from esp_device_broker.server import LoopbackOnly, Principal
 
 LOCAL = "a" * 64
 REMOTE = "b" * 64

@@ -7,10 +7,10 @@ from contextlib import asynccontextmanager
 import pytest
 from pydantic import ValidationError
 
-from cardputer_mcp.backend import MockBackend
-from cardputer_mcp.broker import Broker, BrokerError
-from cardputer_mcp.config import Settings
-from cardputer_mcp.models import (
+from esp_device_broker.backend import MockBackend
+from esp_device_broker.broker import Broker, BrokerError
+from esp_device_broker.config import Settings
+from esp_device_broker.models import (
     AcquireRequest,
     CancelDeviceRequest,
     CloseWorkSessionRequest,
@@ -23,7 +23,7 @@ from cardputer_mcp.models import (
     RequestDeviceRequest,
     ResumeWorkSessionRequest,
 )
-from cardputer_mcp.store import Store
+from esp_device_broker.store import Store
 
 SCOPES = frozenset({"read", "control"})
 

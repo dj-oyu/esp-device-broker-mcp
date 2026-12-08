@@ -11,15 +11,15 @@ from unittest.mock import patch
 from test_flash_lifecycle import FakeDriver
 from test_source_lifecycle import CacheFixture
 
-from cardputer_mcp.build_artifacts import BuildArtifacts
-from cardputer_mcp.flash_lifecycle import FlashLifecycle, OperationPlan
-from cardputer_mcp.flash_lkg_bundle import bundle_from_record
-from cardputer_mcp.flash_lkg_store import FirmwareSnapshots
-from cardputer_mcp.flash_manifest import FlashBundle, FlashSegment
-from cardputer_mcp.source_payloads import _reclaim
-from cardputer_mcp.source_resources import resource_report
-from cardputer_mcp.source_snapshot import SourceError, SourceSnapshots, canonical, digest
-from cardputer_mcp.store import Store
+from esp_device_broker.build_artifacts import BuildArtifacts
+from esp_device_broker.flash_lifecycle import FlashLifecycle, OperationPlan
+from esp_device_broker.flash_lkg_bundle import bundle_from_record
+from esp_device_broker.flash_lkg_store import FirmwareSnapshots
+from esp_device_broker.flash_manifest import FlashBundle, FlashSegment
+from esp_device_broker.source_payloads import _reclaim
+from esp_device_broker.source_resources import resource_report
+from esp_device_broker.source_snapshot import SourceError, SourceSnapshots, canonical, digest
+from esp_device_broker.store import Store
 
 
 class HistoryFixture(CacheFixture):
@@ -218,7 +218,7 @@ class SourceHistoryRetentionTests(HistoryFixture, unittest.TestCase):
                 }
                 self.add(plan, state)
                 self.assertIn(old["source_receipt"], self.evidence()["protected"])
-                with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=2):
+                with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=2):
                     with self.assertRaisesRegex(SourceError, "source_cache_protected"):
                         self.fetch(3, f"blocked-{number}")
                 self.assertTrue(self.payload(old).exists())
@@ -226,14 +226,14 @@ class SourceHistoryRetentionTests(HistoryFixture, unittest.TestCase):
                     self.store.add_job(plan["job_id"], digest(canonical(plan)))
                 self.store.set_job(plan["job_id"], "failed")
                 self.assertNotIn(old["source_receipt"], self.evidence()["protected"])
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=2):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=2):
             self.fetch(3)
         self.assertFalse(self.payload(old).exists())
 
     def test_other_owner_history_payload_is_reclaimed_but_provenance_is_retained(self):
         old, _, _ = self.publish_generation(1, principal="other")
         self.publish_generation(2)
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=2):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=2):
             self.fetch(3)
         self.assertFalse(self.payload(old).exists())
         self.assertTrue((self.root / "cache" / old["source_receipt"] / "receipt.json").exists())
@@ -265,7 +265,7 @@ class SourceHistoryRetentionTests(HistoryFixture, unittest.TestCase):
             self.evidence()["protected"][old["source_receipt"]],
             ["executable_firmware_operation"],
         )
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=2):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=2):
             with self.assertRaisesRegex(SourceError, "source_cache_protected"):
                 self.fetch(3)
         self.assertTrue(self.payload(old).exists())
@@ -286,7 +286,7 @@ class SourceHistoryRetentionTests(HistoryFixture, unittest.TestCase):
                     f"UPDATE firmware_lkg_history SET {column}=? WHERE receipt=?", (value, receipt)
                 )
                 self.assertFalse(self.evidence()["complete"])
-                with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=2):
+                with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=2):
                     with self.assertRaisesRegex(SourceError, "source_cache_references_incomplete"):
                         self.fetch(3, f"blocked-{column}")
                 self.assertTrue(self.payload(old).exists())
@@ -338,12 +338,12 @@ class SourceHistoryFlashAdapterTests(HistoryFixture, unittest.TestCase):
     def test_retained_binary_preparation_after_source_eviction(self):
         # Requires the repository's normal frozen dependencies, unlike the
         # stdlib-only lifecycle tests above. No driver is invoked by prepare.
-        from cardputer_mcp.firmware_flash import FirmwareFlash
-        from cardputer_mcp.models import TestName
+        from esp_device_broker.firmware_flash import FirmwareFlash
+        from esp_device_broker.models import TestName
 
         self.setup_history()
         old, receipt, image = self.publish_generation(1)
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=2):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=2):
             self.publish_generation(2)
             self.publish_generation(3)
         self.assertFalse(self.payload(old).exists())

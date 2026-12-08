@@ -6,7 +6,7 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from cardputer_mcp.device_observation import (
+from esp_device_broker.device_observation import (
     MAX_LINE_BYTES,
     DeviceLogCollector,
     DeviceObservation,

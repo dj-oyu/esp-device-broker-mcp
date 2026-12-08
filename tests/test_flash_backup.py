@@ -8,8 +8,8 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from cardputer_mcp.flash_backup import BackupStore
-from cardputer_mcp.flash_lifecycle import BackupReceipt, FlashFailure
+from esp_device_broker.flash_backup import BackupStore
+from esp_device_broker.flash_lifecycle import BackupReceipt, FlashFailure
 
 
 class BackupTests(unittest.TestCase):

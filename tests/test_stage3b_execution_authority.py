@@ -12,9 +12,9 @@ from pathlib import Path
 
 from test_stage3a_sync_sections import _decorated, _module_tree, _sections, _violations
 
-import cardputer_mcp.broker as broker_module
-import cardputer_mcp.execution_authority as authority_module
-from cardputer_mcp.execution_authority import RULES, STEPS, Checkpoint, ExecutionAuthority
+import esp_device_broker.broker as broker_module
+import esp_device_broker.execution_authority as authority_module
+from esp_device_broker.execution_authority import RULES, STEPS, Checkpoint, ExecutionAuthority
 
 ASYNC_NODES = (ast.Await, ast.AsyncWith, ast.AsyncFor, ast.AsyncFunctionDef)
 
@@ -93,8 +93,8 @@ def _broker_function(tree, name):
 
 
 def test_the_broker_gates_go_through_the_authority():
-    import cardputer_mcp.broker_execution as broker_execution_module
-    import cardputer_mcp.broker_worker as broker_worker_module
+    import esp_device_broker.broker_execution as broker_execution_module
+    import esp_device_broker.broker_worker as broker_worker_module
 
     _, exec_tree = _module_tree(broker_execution_module)
     _, worker_tree = _module_tree(broker_worker_module)

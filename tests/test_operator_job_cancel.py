@@ -8,11 +8,11 @@ import pytest
 from test_profile_jobs import register
 from test_registry_http import registry_service as registry_service
 
-from cardputer_mcp.broker import digest_plan
-from cardputer_mcp.client import call, connect
-from cardputer_mcp.gui_timeline import TimelineSnapshot
-from cardputer_mcp.models import Origin, PrepareRequest
-from cardputer_mcp.models import TestName as Action
+from esp_device_broker.broker import digest_plan
+from esp_device_broker.client import call, connect
+from esp_device_broker.gui_timeline import TimelineSnapshot
+from esp_device_broker.models import Origin, PrepareRequest
+from esp_device_broker.models import TestName as Action
 
 
 def assert_refused(response):

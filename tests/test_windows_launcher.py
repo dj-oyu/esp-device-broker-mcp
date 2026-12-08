@@ -1,8 +1,8 @@
-"""Static PowerShell contracts for Start-Cardputer.ps1, not native Windows execution."""
+"""Static PowerShell contracts for Start-Broker.ps1, not native Windows execution."""
 
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[1] / "Start-Cardputer.ps1"
+SCRIPT = Path(__file__).resolve().parents[1] / "Start-Broker.ps1"
 
 
 def source():
@@ -26,5 +26,5 @@ def test_secret_and_process_boundaries_are_preserved():
     assert "$probe.Kill()" in text  # Only the bounded read-only status call's own handle.
     assert "if ($tokensChanged -and !$ready)" in text
     assert "broker_not_idle" in text and "readiness_timeout" in text
-    assert "SetEnvironmentVariable('CARDPUTER_LOCAL_TOKEN', $previousLocal" in text
-    assert "SetEnvironmentVariable('CARDPUTER_REMOTE_TOKEN', $previousRemote" in text
+    assert "SetEnvironmentVariable('BROKER_LOCAL_TOKEN', $previousLocal" in text
+    assert "SetEnvironmentVariable('BROKER_REMOTE_TOKEN', $previousRemote" in text

@@ -5,7 +5,7 @@ import json
 import httpx2
 import pytest
 
-from cardputer_mcp.operator_client import OperatorClient, OperatorClientError, safe_refusal
+from esp_device_broker.operator_client import OperatorClient, OperatorClientError, safe_refusal
 
 TOKEN = "synthetic-private-token"
 URL = "http://127.0.0.1:8765/mcp"

@@ -7,9 +7,9 @@ import urllib.error
 
 import pytest
 
-from cardputer_mcp import source_snapshot
-from cardputer_mcp.firmware_source import FirmwareSource
-from cardputer_mcp.source_snapshot import (
+from esp_device_broker import source_snapshot
+from esp_device_broker.firmware_source import FirmwareSource
+from esp_device_broker.source_snapshot import (
     GITHUB_TOKEN_ENVIRONMENT,
     SOURCE_ERROR_CODES,
     LocalFailure,

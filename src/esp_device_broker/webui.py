@@ -25,7 +25,7 @@ from .models import BuildLogRequest
 from .webui_assets import APP_CSS, APP_JS, page
 from .webui_font import PIP_FONT_WOFF2
 
-logger = logging.getLogger("cardputer_mcp.webui")
+logger = logging.getLogger("esp_device_broker.webui")
 
 MAX_BODY = 4096
 MAX_EVENT = 1024 * 1024

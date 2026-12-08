@@ -13,7 +13,7 @@ from .broker_link import canonical_broker_port
 from .config import Settings, WebUISettings, load_settings
 from .webui import BrokerReader, create_webui_app
 
-logger = logging.getLogger("cardputer_mcp.webui")
+logger = logging.getLogger("esp_device_broker.webui")
 
 
 class LaunchError(ValueError):

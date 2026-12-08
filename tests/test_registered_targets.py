@@ -9,11 +9,11 @@ from test_authenticated_mock import LOCAL, REMOTE
 from test_authenticated_mock import authenticated_mock as authenticated_mock
 from test_http_integration import service as service
 
-from cardputer_mcp.client import call, connect
-from cardputer_mcp.config import BuildProject, Settings, SourceRepository
-from cardputer_mcp.firmware_flash import flash_readiness
-from cardputer_mcp.flash_models import FlashDevice
-from cardputer_mcp.server import RequestAuth
+from esp_device_broker.client import call, connect
+from esp_device_broker.config import BuildProject, Settings, SourceRepository
+from esp_device_broker.firmware_flash import flash_readiness
+from esp_device_broker.flash_models import FlashDevice
+from esp_device_broker.server import RequestAuth
 
 
 def registrations(tmp_path):

@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from cardputer_mcp import auth
-from cardputer_mcp.auth import AuthError, AuthState, load_client_token, load_environment_token
-from cardputer_mcp.models import Origin
+from esp_device_broker import auth
+from esp_device_broker.auth import AuthError, AuthState, load_client_token, load_environment_token
+from esp_device_broker.models import Origin
 
 LOCAL = "a" * 64
 REMOTE = "b" * 64
@@ -194,8 +194,8 @@ def test_runtime_windows_fails_closed(tmp_path: Path, monkeypatch: pytest.Monkey
 
 
 def test_environment_auth_requires_explicit_opt_in(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("CARDPUTER_LOCAL_TOKEN", LOCAL)
-    monkeypatch.setenv("CARDPUTER_REMOTE_TOKEN", REMOTE)
+    monkeypatch.setenv("BROKER_LOCAL_TOKEN", LOCAL)
+    monkeypatch.setenv("BROKER_REMOTE_TOKEN", REMOTE)
     with pytest.raises(AuthError, match="^real_auth_not_enabled$"):
         AuthState.from_environment()
     state = AuthState.from_environment(enable_real_auth=True)
@@ -204,8 +204,8 @@ def test_environment_auth_requires_explicit_opt_in(monkeypatch: pytest.MonkeyPat
 
 
 def test_environment_client_needs_only_its_own_token(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("CARDPUTER_LOCAL_TOKEN", LOCAL)
-    monkeypatch.delenv("CARDPUTER_REMOTE_TOKEN", raising=False)
+    monkeypatch.setenv("BROKER_LOCAL_TOKEN", LOCAL)
+    monkeypatch.delenv("BROKER_REMOTE_TOKEN", raising=False)
     assert load_environment_token(Origin.LOCAL) == LOCAL
     with pytest.raises(AuthError, match="^runtime_environment_credentials_unavailable$"):
         load_environment_token(Origin.REMOTE)
@@ -214,11 +214,11 @@ def test_environment_client_needs_only_its_own_token(monkeypatch: pytest.MonkeyP
 
 
 def test_environment_rejects_invalid_or_duplicate_tokens(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("CARDPUTER_LOCAL_TOKEN", "synthetic-invalid-do-not-echo")
-    monkeypatch.setenv("CARDPUTER_REMOTE_TOKEN", REMOTE)
+    monkeypatch.setenv("BROKER_LOCAL_TOKEN", "synthetic-invalid-do-not-echo")
+    monkeypatch.setenv("BROKER_REMOTE_TOKEN", REMOTE)
     with pytest.raises(AuthError) as exc:
         AuthState.from_environment(enable_real_auth=True)
     assert str(exc.value) == "runtime_environment_credentials_unavailable"
-    monkeypatch.setenv("CARDPUTER_LOCAL_TOKEN", REMOTE)
+    monkeypatch.setenv("BROKER_LOCAL_TOKEN", REMOTE)
     with pytest.raises(AuthError, match="^invalid_runtime_credentials$"):
         AuthState.from_environment(enable_real_auth=True)

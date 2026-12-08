@@ -2,9 +2,9 @@
 
 import pytest
 
-from cardputer_mcp.broker import Broker
-from cardputer_mcp.config import Settings
-from cardputer_mcp.models import AcquireRequest, ExecuteRequest, Origin, PrepareRequest
+from esp_device_broker.broker import Broker
+from esp_device_broker.config import Settings
+from esp_device_broker.models import AcquireRequest, ExecuteRequest, Origin, PrepareRequest
 
 
 @pytest.mark.parametrize("change", ["revoke", "expire_in_callback"])

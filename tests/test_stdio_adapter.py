@@ -25,8 +25,8 @@ from mcp.types import (
 from server_ready import LOG_LEVEL, wait_until_started
 from test_registry_http import registry_service as registry_service
 
-from cardputer_mcp.client import connect
-from cardputer_mcp.stdio_adapter import (
+from esp_device_broker.client import connect
+from esp_device_broker.stdio_adapter import (
     HTTPBrokerAdapter,
     StdioAdapterError,
     create_stdio_server,
@@ -393,7 +393,7 @@ async def _start_stdio(
     # Test-only synthetic key via environment; never place a bearer token in argv.
     program = (
         "import asyncio,logging,os,sys; from pathlib import Path; "
-        "from cardputer_mcp.stdio_adapter import run_stdio,StdioAdapterError; "
+        "from esp_device_broker.stdio_adapter import run_stdio,StdioAdapterError; "
         "logging.basicConfig(level=logging.DEBUG); "
         "env_file=Path(os.environ['TEST_ENV_FILE']) if os.environ.get('TEST_ENV_FILE') else None"
         "\ntry: asyncio.run(run_stdio(os.environ['TEST_URL'],os.environ['TEST_KEY'],env_file))"
@@ -598,7 +598,7 @@ async def _release_after(gate: asyncio.Event, seconds: float) -> None:
 
 
 async def test_enqueue_tools_get_their_own_longer_deadline(synthetic_service, monkeypatch):
-    from cardputer_mcp import stdio_adapter
+    from esp_device_broker import stdio_adapter
 
     service = synthetic_service
     monkeypatch.setattr(stdio_adapter, "_REQUEST_SECONDS", 1.0)
@@ -620,7 +620,7 @@ async def test_enqueue_tools_get_their_own_longer_deadline(synthetic_service, mo
 
 
 async def test_received_result_is_kept_when_teardown_overruns(synthetic_service, monkeypatch):
-    from cardputer_mcp import stdio_adapter
+    from esp_device_broker import stdio_adapter
 
     monkeypatch.setattr(stdio_adapter, "_TOOL_SECONDS", {"mixed": 2.0})
     original = stdio_adapter.Client.__aexit__
@@ -640,7 +640,7 @@ async def test_received_result_is_kept_when_teardown_overruns(synthetic_service,
 
 
 def test_outcome_unknown_guidance_echoes_only_the_callers_own_identifiers():
-    from cardputer_mcp.stdio_adapter import outcome_unknown_guidance
+    from esp_device_broker.stdio_adapter import outcome_unknown_guidance
 
     plan_hash = "e" * 64
     guidance = json.loads(
@@ -668,7 +668,7 @@ def test_outcome_unknown_guidance_echoes_only_the_callers_own_identifiers():
 
 
 async def test_outcome_unknown_result_carries_fixed_guidance(monkeypatch):
-    from cardputer_mcp import stdio_adapter
+    from esp_device_broker import stdio_adapter
 
     captured: dict[str, Any] = {}
 
@@ -706,7 +706,7 @@ META = {
 
 
 def _write_env(path: Path, url: str, key: str) -> Path:
-    path.write_bytes(f"CARDPUTER_BROKER_URL={url}\nMCP_AUTH_TOKEN={key}\n".encode())
+    path.write_bytes(f"BROKER_URL={url}\nMCP_AUTH_TOKEN={key}\n".encode())
     if os.name == "posix":
         # The env-file reader requires an owner-only 0600/0400 file on POSIX.
         path.chmod(0o600)
@@ -812,7 +812,7 @@ async def test_invalid_env_file_after_rotation_is_a_fixed_error(
 async def test_retry_happens_at_most_once_even_if_the_file_changes_again(
     synthetic_service, tmp_path, monkeypatch
 ):
-    from cardputer_mcp import client_environment
+    from esp_device_broker import client_environment
 
     service = synthetic_service
     service.keys = set()
@@ -863,7 +863,7 @@ async def test_executed_call_is_never_replayed_even_with_a_newer_key(
 async def test_rejection_that_does_not_prove_non_execution_is_outcome_unknown(
     monkeypatch, tmp_path
 ):
-    from cardputer_mcp import stdio_adapter
+    from esp_device_broker import stdio_adapter
 
     adapter = HTTPBrokerAdapter("http://127.0.0.1:9000/mcp", KEY, tmp_path / "unused.env")
     calls: list[str] = []
@@ -885,7 +885,7 @@ async def test_rejection_that_does_not_prove_non_execution_is_outcome_unknown(
 def test_only_a_jsonrpc_request_proves_the_operation_was_rejected():
     import httpx2
 
-    from cardputer_mcp.stdio_adapter import _is_jsonrpc_request
+    from esp_device_broker.stdio_adapter import _is_jsonrpc_request
 
     url = "http://127.0.0.1:9000/mcp"
 
@@ -907,7 +907,7 @@ async def test_adapter_without_env_file_does_not_reload(synthetic_service):
 async def test_concurrent_rejections_reload_the_env_file_once(
     synthetic_service, tmp_path, monkeypatch
 ):
-    from cardputer_mcp import client_environment
+    from esp_device_broker import client_environment
 
     service = synthetic_service
     service.keys = {NEW_KEY}
@@ -939,7 +939,7 @@ async def test_concurrent_rejections_reload_the_env_file_once(
 async def test_key_rejection_results_carry_fixed_guidance(monkeypatch, code):
     from mcp.shared.exceptions import MCPError
 
-    from cardputer_mcp import stdio_adapter
+    from esp_device_broker import stdio_adapter
 
     captured: dict[str, Any] = {}
 

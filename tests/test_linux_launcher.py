@@ -17,8 +17,8 @@ BASH = shutil.which("bash")
 
 pytestmark = pytest.mark.skipif(
     BASH is None
-    or (sys.platform == "win32" and not os.environ.get("CARDPUTER_RUN_LAUNCHER_TESTS")),
-    reason="needs a POSIX bash (set CARDPUTER_RUN_LAUNCHER_TESTS=1 to try Git Bash on Windows)",
+    or (sys.platform == "win32" and not os.environ.get("BROKER_RUN_LAUNCHER_TESTS")),
+    reason="needs a POSIX bash (set BROKER_RUN_LAUNCHER_TESTS=1 to try Git Bash on Windows)",
 )
 
 # Stands in for the packaged executable. STUB_MODE: ok (default), exit, busy.
@@ -32,7 +32,7 @@ case $sub in
     serve)
         printf '%s\n' "$*" >"$STUB_STATE/serve.args"
         pwd -P >"$STUB_STATE/serve.cwd"
-        echo "${#CARDPUTER_LOCAL_TOKEN} ${#CARDPUTER_REMOTE_TOKEN}" >"$STUB_STATE/serve.tokens"
+        echo "${#BROKER_LOCAL_TOKEN} ${#BROKER_REMOTE_TOKEN}" >"$STUB_STATE/serve.tokens"
         echo $$ >"$STUB_STATE/serve.pid"
         if [ "$mode" = exit ]; then echo 'serial_runtime_opt_in_required'; exit 1; fi
         : >"$STUB_STATE/ready"
@@ -40,7 +40,7 @@ case $sub in
         while :; do sleep 0.2; done
         ;;
     status)
-        [ -n "$CARDPUTER_LOCAL_TOKEN" ] && [ -e "$STUB_STATE/ready" ] || exit 1
+        [ -n "$BROKER_LOCAL_TOKEN" ] && [ -e "$STUB_STATE/ready" ] || exit 1
         job=null
         [ "$mode" = busy ] && job='{"job_id": "j"}'
         printf '{\n  "active_job": %s,\n  "backend": "mock",\n' "$job"
@@ -97,8 +97,8 @@ def run(setup, script, *args, mode="ok", pre="", post="", extra_env=None):
         f"{pre}\n. {q(script)} --exe {q(setup['exe'])} --profile {q(setup['profile'])} "
         f"--url {setup['url']} --log-dir {q(setup['logs'])} {' '.join(args)}\n"
         f'rc=$?\necho "rc=$rc"\n{post}\n'
-        'echo "tokens=${#CARDPUTER_LOCAL_TOKEN},${#CARDPUTER_REMOTE_TOKEN}"\n'
-        '[ -z "${CARDPUTER_BROKER_PID-}" ] || kill "$CARDPUTER_BROKER_PID" 2>/dev/null\n'
+        'echo "tokens=${#BROKER_LOCAL_TOKEN},${#BROKER_REMOTE_TOKEN}"\n'
+        '[ -z "${BROKER_BROKER_PID-}" ] || kill "$BROKER_BROKER_PID" 2>/dev/null\n'
     )
     env = {
         **base_env(),
@@ -136,7 +136,7 @@ def test_ready_broker_keeps_tokens_in_this_shell_and_out_of_argv(setup):
     assert (setup["state"] / "serve.cwd").read_text().strip().endswith("/profile")
     assert (setup["logs"] / "broker.log").is_file()
     # The tokens are never printed.
-    assert "CARDPUTER_LOCAL_TOKEN=" not in result.stdout + result.stderr
+    assert "BROKER_LOCAL_TOKEN=" not in result.stdout + result.stderr
 
 
 def test_no_serial_leaves_out_enable_serial(setup):
@@ -160,8 +160,8 @@ def test_failed_start_restores_the_previous_tokens(setup):
         setup,
         BROKER,
         mode="exit",
-        pre="export CARDPUTER_LOCAL_TOKEN=old CARDPUTER_REMOTE_TOKEN=older",
-        post='echo "now=$CARDPUTER_LOCAL_TOKEN,$CARDPUTER_REMOTE_TOKEN"',
+        pre="export BROKER_LOCAL_TOKEN=old BROKER_REMOTE_TOKEN=older",
+        post='echo "now=$BROKER_LOCAL_TOKEN,$BROKER_REMOTE_TOKEN"',
     )
     assert "rc=1" in result.stdout and "broker_exited" in result.stderr
     assert "serial_runtime_opt_in_required" in result.stderr  # last log lines are shown
@@ -198,11 +198,11 @@ def test_stack_starts_helpers_without_any_credentials(setup):
     result = run(
         setup,
         STACK,
-        extra_env={"OPENAI_API_KEY": "must-not-leak", "CARDPUTER_TUNNEL_API_KEY": "nor-this"},
+        extra_env={"OPENAI_API_KEY": "must-not-leak", "BROKER_TUNNEL_API_KEY": "nor-this"},
     )
     assert "rc=0" in result.stdout
     for helper in ("gateway", "webui"):
         seen = (setup["state"] / f"{helper}.seen").read_text()
-        assert seen.startswith("0 "), seen  # no CARDPUTER_* or OPENAI_* variables
+        assert seen.startswith("0 "), seen  # no BROKER_* or OPENAI_* variables
         assert f"{helper} --config" in seen
     assert "must-not-leak" not in result.stdout + result.stderr

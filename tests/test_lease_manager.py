@@ -7,11 +7,11 @@ import pytest
 from test_continuation import Clock, running
 from test_stage05_cancellation import promote_waiting_job
 
-from cardputer_mcp.broker import Broker
-from cardputer_mcp.config import Settings
-from cardputer_mcp.lease_manager import LeaseManager, ReleaseRefused, Session
+from esp_device_broker.broker import Broker
+from esp_device_broker.config import Settings
+from esp_device_broker.lease_manager import LeaseManager, ReleaseRefused, Session
 
-SRC = Path(__file__).resolve().parents[1] / "src" / "cardputer_mcp"
+SRC = Path(__file__).resolve().parents[1] / "src" / "esp_device_broker"
 
 
 def lease(deadline: float = 100.0) -> Session:

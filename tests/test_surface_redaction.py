@@ -5,7 +5,7 @@ import json
 import pytest
 from test_registry_http import registry_service as registry_service
 
-from cardputer_mcp.client import call, connect
+from esp_device_broker.client import call, connect
 
 SECRET = "C:/Users/SYNTHETIC_PRIVATE/secret"
 

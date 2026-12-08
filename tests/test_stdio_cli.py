@@ -7,8 +7,8 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from cardputer_mcp import cli, client_environment, stdio_adapter
-from cardputer_mcp.client_environment import ClientEnvironment, ClientEnvironmentError
+from esp_device_broker import cli, client_environment, stdio_adapter
+from esp_device_broker.client_environment import ClientEnvironment, ClientEnvironmentError
 
 TOKEN = "cpk_" + "a" * 32 + "." + "b" * 64
 PRIVATE_PATH = "/synthetic-private-account/client.env"
@@ -72,7 +72,7 @@ def test_registration_examples_share_one_adapter_and_private_file():
     assert claude["type"] == "stdio"
     assert claude["command"] == codex["command"]
     assert claude["args"] == codex["args"]
-    assert claude["args"][:4] == ["-m", "cardputer_mcp.cli", "stdio", "--env-file"]
+    assert claude["args"][:4] == ["-m", "esp_device_broker.cli", "stdio", "--env-file"]
     assert "env" not in claude and "env" not in codex
     assert "Bearer" not in json.dumps([claude, codex])
     assert "cpk_" not in json.dumps([claude, codex])

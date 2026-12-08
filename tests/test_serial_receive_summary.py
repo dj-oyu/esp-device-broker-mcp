@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from cardputer_mcp.serial_diagnostics import ReceiveDiagnostics, sanitize_receive_summary
+from esp_device_broker.serial_diagnostics import ReceiveDiagnostics, sanitize_receive_summary
 
 COUNTERS = (
     "bytes",

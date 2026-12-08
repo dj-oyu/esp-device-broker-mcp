@@ -8,9 +8,9 @@ import pytest
 from test_registry_http import LOCAL, REMOTE
 from test_registry_http import registry_service as registry_service
 
-from cardputer_mcp.client import call, connect
-from cardputer_mcp.key_registry import KeyRegistry
-from cardputer_mcp.models import Origin
+from esp_device_broker.client import call, connect
+from esp_device_broker.key_registry import KeyRegistry
+from esp_device_broker.models import Origin
 
 
 @pytest.mark.parametrize("registry_service", ["automatic"], indirect=True)

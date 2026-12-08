@@ -6,11 +6,11 @@ import json
 import pytest
 from test_flash_policy import env as env
 
-from cardputer_mcp.broker import BrokerError, digest_plan
-from cardputer_mcp.firmware_flash import validate_flash_plan
-from cardputer_mcp.flash_binding import prepare_binding, validate_binding
-from cardputer_mcp.models import BuildLogRequest
-from cardputer_mcp.plan_approval import PlanApprovals
+from esp_device_broker.broker import BrokerError, digest_plan
+from esp_device_broker.firmware_flash import validate_flash_plan
+from esp_device_broker.flash_binding import prepare_binding, validate_binding
+from esp_device_broker.models import BuildLogRequest
+from esp_device_broker.plan_approval import PlanApprovals
 
 
 async def test_new_flash_commits_durable_export_and_revalidates_projection(env, monkeypatch):
@@ -25,7 +25,7 @@ async def test_new_flash_commits_durable_export_and_revalidates_projection(env, 
     binding = prepare_binding(env.broker, plan)
     assert validate_binding(env.broker, binding, plan)
 
-    import cardputer_mcp.firmware_flash as flash
+    import esp_device_broker.firmware_flash as flash
 
     original = flash.make_manifest_export
 

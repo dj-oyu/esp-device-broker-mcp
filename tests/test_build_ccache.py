@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from cardputer_mcp.build_ccache import (
+from esp_device_broker.build_ccache import (
     CONFIG,
     CONTRACT,
     ccache_statistics,
@@ -37,7 +37,7 @@ class CompilerCacheTests(unittest.TestCase):
                 self.tool.write_bytes(b"changed")
             return code
 
-        with patch("cardputer_mcp.build_ccache.shutil.which", return_value=str(self.tool)):
+        with patch("esp_device_broker.build_ccache.shutil.which", return_value=str(self.tool)):
             return probe_ccache(env, run, self.root), env
 
     def test_version_config_and_executable_bytes_are_identity_inputs(self):
@@ -115,7 +115,7 @@ class RealCompilerCacheTests(unittest.TestCase):
                 ]
                 result = subprocess.run(args, env=env, cwd=build, capture_output=True, timeout=30)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                with patch("cardputer_mcp.build_ccache.shutil.which", return_value=cache):
+                with patch("esp_device_broker.build_ccache.shutil.which", return_value=cache):
                     counters = ccache_statistics(env, run, build)
                 self.assertIsNotNone(counters)
                 return build, env, args, counters, receipt
@@ -134,7 +134,7 @@ class RealCompilerCacheTests(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual((second[0] / "unit.o").read_bytes(), warm)
-            with patch("cardputer_mcp.build_ccache.shutil.which", return_value=cache):
+            with patch("esp_device_broker.build_ccache.shutil.which", return_value=cache):
                 cold_counters = ccache_statistics(second[1], run, second[0])
             self.assertIsNotNone(cold_counters)
             # Forced recache has its own counter; do not assume it is a normal miss.

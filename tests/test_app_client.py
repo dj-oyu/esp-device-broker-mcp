@@ -5,8 +5,8 @@ import unittest
 from typing import Any
 from unittest.mock import patch
 
-from cardputer_mcp.app_client import AppClientError, AppSessionClient
-from cardputer_mcp.app_models import AppSessionOptions
+from esp_device_broker.app_client import AppClientError, AppSessionClient
+from esp_device_broker.app_models import AppSessionOptions
 
 
 def route(tool: str, request: dict[str, Any] | None) -> str:
@@ -70,9 +70,9 @@ class FakeBroker:
 
 class AppClientTests(unittest.TestCase):
     def test_client_uses_real_runtime_sent_and_ack_events(self) -> None:
-        from cardputer_mcp.app_models import AppCommandRequest, AppEventsRequest
-        from cardputer_mcp.app_sessions import AppSessions
-        from cardputer_mcp.backend import MockBackend
+        from esp_device_broker.app_models import AppCommandRequest, AppEventsRequest
+        from esp_device_broker.app_sessions import AppSessions
+        from esp_device_broker.backend import MockBackend
 
         async def scenario() -> None:
             manager, backend = AppSessions(), MockBackend()
@@ -128,7 +128,7 @@ class AppClientTests(unittest.TestCase):
                     return dict(ok=True, state="running")
                 raise AssertionError(tool)
 
-            with patch("cardputer_mcp.app_client.call", adapter):
+            with patch("esp_device_broker.app_client.call", adapter):
                 client = AppSessionClient(None)  # type: ignore[arg-type]
                 try:
                     await client.start(
@@ -154,7 +154,7 @@ class AppClientTests(unittest.TestCase):
     def test_transport_failure_never_replays_or_leaks_exception(self) -> None:
         async def scenario() -> None:
             broker = FakeBroker()
-            with patch("cardputer_mcp.app_client.call", broker.call):
+            with patch("esp_device_broker.app_client.call", broker.call):
                 client = AppSessionClient(None)  # type: ignore[arg-type]
                 await client.start("c" * 64, "recipe", AppSessionOptions(app_id="local.hello"))
                 broker.mutation_failure = True

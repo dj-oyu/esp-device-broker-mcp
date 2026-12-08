@@ -5,8 +5,8 @@ from pathlib import Path
 import httpx2
 import pytest
 
-from cardputer_mcp.config import WebUISettings
-from cardputer_mcp.webui import BrokerReader, create_webui_app
+from esp_device_broker.config import WebUISettings
+from esp_device_broker.webui import BrokerReader, create_webui_app
 
 
 class FakeBroker(BrokerReader):

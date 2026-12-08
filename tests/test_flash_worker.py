@@ -13,7 +13,7 @@ from types import ModuleType, SimpleNamespace
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from cardputer_mcp.flash_worker import main, run_job
+from esp_device_broker.flash_worker import main, run_job
 
 
 class FakePort:
@@ -161,7 +161,7 @@ class WorkerTests(unittest.TestCase):
         with (
             patch.dict(sys.modules, {"esptool": esptool, "esptool.cmds": esptool.cmds}),
             patch.object(sys, "argv", ["flash_worker.py", str(path)]),
-            patch("cardputer_mcp.flash_worker.run_job", side_effect=serial_error(secret)),
+            patch("esp_device_broker.flash_worker.run_job", side_effect=serial_error(secret)),
             contextlib.redirect_stdout(output),
             self.assertRaises(SystemExit) as stopped,
         ):

@@ -17,7 +17,7 @@ def page(
         '<meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<meta name="color-scheme" content="light dark">'
-        "<title>Cardputer</title>"
+        "<title>ESP Device Broker</title>"
         '<link rel="stylesheet" href="static/app.css">'
     )
     if redirect:
@@ -40,7 +40,7 @@ def page(
         f'<meta name="csrf-token" content="{escape(csrf, quote=True)}"></head>'
         "<body>"
         '<div class="app">'
-        '<header><h1>Cardputer</h1><span id="live" class="live">接続中…</span>'
+        '<header><h1>ESP Device Broker</h1><span id="live" class="live">接続中…</span>'
         '<button type="button" id="pip" hidden>PiP</button>'
         '<form method="post" action="/logout">'
         f'<input type="hidden" name="csrf" value="{escape(csrf, quote=True)}">'

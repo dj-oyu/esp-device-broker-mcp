@@ -6,11 +6,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from cardputer_mcp import operator_stop
-from cardputer_mcp.broker import Broker
-from cardputer_mcp.config import Settings
-from cardputer_mcp.models import Origin
-from cardputer_mcp.operator_api import READ_ROUTES, OperatorAPI
+from esp_device_broker import operator_stop
+from esp_device_broker.broker import Broker
+from esp_device_broker.config import Settings
+from esp_device_broker.models import Origin
+from esp_device_broker.operator_api import READ_ROUTES, OperatorAPI
 
 READ_ONLY = SimpleNamespace(principal_id="viewer", origin=Origin.LOCAL, scopes=frozenset({"read"}))
 CONTROL = SimpleNamespace(

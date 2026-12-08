@@ -4,10 +4,10 @@ import json
 import pytest
 from pydantic import ValidationError
 
-from cardputer_mcp.backend import MockBackend
-from cardputer_mcp.broker import Broker, BrokerError
-from cardputer_mcp.config import Settings
-from cardputer_mcp.models import (
+from esp_device_broker.backend import MockBackend
+from esp_device_broker.broker import Broker, BrokerError
+from esp_device_broker.config import Settings
+from esp_device_broker.models import (
     AcquireRequest,
     CancelRequest,
     ExecuteRequest,
@@ -16,9 +16,9 @@ from cardputer_mcp.models import (
     Origin,
     PrepareRequest,
 )
-from cardputer_mcp.models import TestName as Workflow
-from cardputer_mcp.operator import acknowledge_recovery, approve_plan
-from cardputer_mcp.ports import DeviceSelector, PortInfo, resolve_port
+from esp_device_broker.models import TestName as Workflow
+from esp_device_broker.operator import acknowledge_recovery, approve_plan
+from esp_device_broker.ports import DeviceSelector, PortInfo, resolve_port
 
 
 @pytest.fixture

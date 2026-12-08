@@ -7,7 +7,7 @@ import zlib
 
 import pytest
 
-from cardputer_mcp.capture import (
+from esp_device_broker.capture import (
     HEIGHT,
     MAX_LINE_BYTES,
     MAX_WIRE_BYTES,

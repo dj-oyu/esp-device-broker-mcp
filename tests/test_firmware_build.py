@@ -9,9 +9,9 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from cardputer_mcp.build_logs import BuildLogs
-from cardputer_mcp.build_process import BuildProcess
-from cardputer_mcp.firmware_build import FirmwareBuild, parse_profile, source_fingerprint
+from esp_device_broker.build_logs import BuildLogs
+from esp_device_broker.build_process import BuildProcess
+from esp_device_broker.firmware_build import FirmwareBuild, parse_profile, source_fingerprint
 
 
 def request(cursor=None, levels=("error", "warning"), context=2, limit=40):
@@ -22,7 +22,7 @@ class BuildTests(unittest.TestCase):
     def test_failure_diagnostics_keep_only_fixed_codes_and_completed_status(self):
         from unittest.mock import patch
 
-        from cardputer_mcp.firmware_build import FixedDiagnosticFailure
+        from esp_device_broker.firmware_build import FixedDiagnosticFailure
 
         builder = FirmwareBuild(SimpleNamespace())
         for code in (
@@ -76,7 +76,7 @@ class BuildTests(unittest.TestCase):
 
     def test_version_registration_no_fallback(self):
         try:
-            from cardputer_mcp.config import BuildProject
+            from esp_device_broker.config import BuildProject
         except ModuleNotFoundError as error:
             self.skipTest(str(error))
         with self.assertRaises(ValueError):
@@ -243,7 +243,7 @@ class WindowsOwnedBuildTests(unittest.TestCase):
         import os
         from unittest.mock import patch
 
-        from cardputer_mcp import build_process as module
+        from esp_device_broker import build_process as module
 
         class FakeAPI:
             last = None
@@ -310,7 +310,7 @@ class WindowsOwnedBuildTests(unittest.TestCase):
     def test_shutdown_failure_latches_ownership(self):
         from unittest.mock import patch
 
-        from cardputer_mcp import build_process as module
+        from esp_device_broker import build_process as module
 
         class FakeAPI:
             def __init__(self, *_):
@@ -365,7 +365,7 @@ class FirmwareVerticalTests(unittest.TestCase):
         del filelock
         from unittest.mock import patch
 
-        from cardputer_mcp import firmware_build as module
+        from esp_device_broker import firmware_build as module
 
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -416,8 +416,8 @@ class FirmwareVerticalTests(unittest.TestCase):
             if source_mode:
                 import test_source_snapshot as fixture
 
-                from cardputer_mcp.config import BuildProject, SourceRepository
-                from cardputer_mcp.source_snapshot import SourceSnapshots, file_receipt, tree_hash
+                from esp_device_broker.config import BuildProject, SourceRepository
+                from esp_device_broker.source_snapshot import SourceSnapshots, file_receipt, tree_hash
 
                 registered = settings.build_projects["cardputer"]
                 settings.build_projects["cardputer"] = BuildProject(
@@ -613,7 +613,7 @@ class FirmwareVerticalTests(unittest.TestCase):
                     self.assertFalse(builder.manifests)
                     return
                 if idf_failed:
-                    from cardputer_mcp.firmware_build import BuildPreflightFailure
+                    from esp_device_broker.firmware_build import BuildPreflightFailure
 
                     with self.assertRaises(BuildPreflightFailure) as failure:
                         builder._execute(plan, lambda _: None)
@@ -755,7 +755,7 @@ class BuildLifecycleRegressionTests(unittest.TestCase):
     def test_preexisting_stop_never_launches(self):
         from unittest.mock import patch
 
-        from cardputer_mcp import build_process as module
+        from esp_device_broker import build_process as module
 
         runner = BuildProcess()
         runner.stop_requested.set()

@@ -6,10 +6,10 @@ import pytest
 from test_profile_jobs import register
 from test_registry_http import registry_service as registry_service
 
-from cardputer_mcp.broker import digest_plan
-from cardputer_mcp.client import call, connect
-from cardputer_mcp.config import SourceRepository
-from cardputer_mcp.models import AcquireRequest, LeaseRequest, Origin
+from esp_device_broker.broker import digest_plan
+from esp_device_broker.client import call, connect
+from esp_device_broker.config import SourceRepository
+from esp_device_broker.models import AcquireRequest, LeaseRequest, Origin
 
 
 # Operation, boundary and blocker kind are independent axes; this orthogonal subset

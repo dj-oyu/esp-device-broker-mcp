@@ -6,8 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from cardputer_mcp.firmware_flash import FirmwareFlash
-from cardputer_mcp.flash_lifecycle import FlashFailure
+from esp_device_broker.firmware_flash import FirmwareFlash
+from esp_device_broker.flash_lifecycle import FlashFailure
 
 
 class Log:

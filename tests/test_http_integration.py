@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager
 import httpx2
 import pytest
 
-from cardputer_mcp.client import call, connect
+from esp_device_broker.client import call, connect
 
 LOCAL = "a" * 64
 REMOTE = "b" * 64
@@ -27,7 +27,7 @@ async def _service(tmp_path, authenticated):
     process = await asyncio.create_subprocess_exec(
         sys.executable,
         "-m",
-        "cardputer_mcp.cli",
+        "esp_device_broker.cli",
         *(["--auth-source", "environment"] if authenticated else []),
         "serve",
         *(["--require-auth"] if authenticated else []),
@@ -35,7 +35,7 @@ async def _service(tmp_path, authenticated):
         str(config),
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
-        env={**os.environ, "CARDPUTER_LOCAL_TOKEN": LOCAL, "CARDPUTER_REMOTE_TOKEN": REMOTE},
+        env={**os.environ, "BROKER_LOCAL_TOKEN": LOCAL, "BROKER_REMOTE_TOKEN": REMOTE},
     )
     url = f"http://127.0.0.1:{port}/mcp"
     try:

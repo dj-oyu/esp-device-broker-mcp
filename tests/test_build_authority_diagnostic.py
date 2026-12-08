@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from cardputer_mcp import firmware_build
-from cardputer_mcp.authority_timing import AUTHORITY_CHECK_SECONDS
+from esp_device_broker import firmware_build
+from esp_device_broker.authority_timing import AUTHORITY_CHECK_SECONDS
 
 
 async def test_authority_callback_timeout_is_fixed_and_keeps_completed_status(monkeypatch):

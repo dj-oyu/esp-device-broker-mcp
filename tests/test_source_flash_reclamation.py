@@ -6,11 +6,11 @@ import threading
 import pytest
 from test_flash_policy import env as env
 
-from cardputer_mcp import source_payloads
-from cardputer_mcp.flash_binding import prepare_binding
-from cardputer_mcp.models import AcquireRequest, LeaseRequest, Origin, PrepareRequest
-from cardputer_mcp.source_retention import retention_evidence
-from cardputer_mcp.source_snapshot import SourceError
+from esp_device_broker import source_payloads
+from esp_device_broker.flash_binding import prepare_binding
+from esp_device_broker.models import AcquireRequest, LeaseRequest, Origin, PrepareRequest
+from esp_device_broker.source_retention import retention_evidence
+from esp_device_broker.source_snapshot import SourceError
 
 
 @pytest.mark.parametrize("env", ["prepare-only"], indirect=True)

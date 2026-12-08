@@ -8,22 +8,22 @@ from pathlib import Path
 
 import pytest
 
-from cardputer_mcp.backend import MockBackend
-from cardputer_mcp.broker import Broker, BrokerError, digest_plan
-from cardputer_mcp.config import SerialSettings, Settings
-from cardputer_mcp.gui_timeline import TimelineSnapshot
-from cardputer_mcp.models import (
+from esp_device_broker.backend import MockBackend
+from esp_device_broker.broker import Broker, BrokerError, digest_plan
+from esp_device_broker.config import SerialSettings, Settings
+from esp_device_broker.gui_timeline import TimelineSnapshot
+from esp_device_broker.models import (
     AcquireRequest,
     ExecuteRequest,
     LeaseRequest,
     Origin,
     PrepareRequest,
 )
-from cardputer_mcp.models import TestName as Action
-from cardputer_mcp.operator_timeline import RESULTS, STAGES, STATES, OperatorTimeline
-from cardputer_mcp.plan_approval import PlanApprovals
-from cardputer_mcp.ports import DeviceSelector, PortInfo
-from cardputer_mcp.serial_backend import SerialBackend
+from esp_device_broker.models import TestName as Action
+from esp_device_broker.operator_timeline import RESULTS, STAGES, STATES, OperatorTimeline
+from esp_device_broker.plan_approval import PlanApprovals
+from esp_device_broker.ports import DeviceSelector, PortInfo
+from esp_device_broker.serial_backend import SerialBackend
 
 CARD_KEYS = {
     "job_id",
@@ -263,7 +263,7 @@ async def test_unavailable_store_uses_fixed_error(tmp_path):
 
 def test_fixed_execution_failure_codes_have_bounded_timeline_representations():
     """Catch drift between actual producers and the presentation allowlist."""
-    root = Path(__file__).resolve().parents[1] / "src/cardputer_mcp"
+    root = Path(__file__).resolve().parents[1] / "src/esp_device_broker"
     constructors = {
         "FlashFailure",
         "FlashAdmissionError",

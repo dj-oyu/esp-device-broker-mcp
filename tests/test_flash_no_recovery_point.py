@@ -20,8 +20,8 @@ import test_flash_failure_characterization as characterization
 import test_flash_policy
 from test_flash_lifecycle import FakeDriver
 
-from cardputer_mcp.broker import digest_plan
-from cardputer_mcp.firmware_flash import (
+from esp_device_broker.broker import digest_plan
+from esp_device_broker.firmware_flash import (
     FLASH_EFFECTS,
     FLASH_EFFECTS_NO_RECOVERY_POINT,
     FLASH_STAGES,
@@ -29,10 +29,10 @@ from cardputer_mcp.firmware_flash import (
     operation_from_plan,
     validate_flash_plan,
 )
-from cardputer_mcp.flash_driver import NativeFlashDriver
-from cardputer_mcp.flash_lifecycle import FlashFailure, FlashLifecycle, OperationPlan
-from cardputer_mcp.flash_lkg_store import FirmwareSnapshots
-from cardputer_mcp.flash_manifest import FlashBundle, FlashSegment
+from esp_device_broker.flash_driver import NativeFlashDriver
+from esp_device_broker.flash_lifecycle import FlashFailure, FlashLifecycle, OperationPlan
+from esp_device_broker.flash_lkg_store import FirmwareSnapshots
+from esp_device_broker.flash_manifest import FlashBundle, FlashSegment
 
 env = test_flash_policy.env
 

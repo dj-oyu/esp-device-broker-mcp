@@ -70,7 +70,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Create allowlisted ZIP
         run: |
-          python packaging/release_windows.py --exe dist/cardputer.exe --ref $env:SOURCE_REF --commit $env:SOURCE_SHA
+          python packaging/release_windows.py --exe dist/esp-broker.exe --ref $env:SOURCE_REF --commit $env:SOURCE_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       # Explicit, logged on-demand scan of exactly what is shipped (exe, ZIP and
       # the ZIP's extracted entries). No exclusion applies here. A detection
@@ -132,7 +132,7 @@ jobs:
         with:
           name: cardputer-windows-x64-${{ github.run_id }}
           path: |
-            dist/cardputer.exe
+            dist/esp-broker.exe
             dist/cardputer-v*-windows-x64.zip
             dist/cardputer-v*-windows-x64.zip.sha256
           if-no-files-found: error

@@ -3,9 +3,9 @@
 import json
 import unittest
 
-from cardputer_mcp.input_diagnostics import REQUEST_MODELS, validate_arguments
-from cardputer_mcp.models import PrepareRequest
-from cardputer_mcp.surface import SubmitRequest
+from esp_device_broker.input_diagnostics import REQUEST_MODELS, validate_arguments
+from esp_device_broker.models import PrepareRequest
+from esp_device_broker.surface import SubmitRequest
 
 
 class InputDiagnosticTests(unittest.TestCase):

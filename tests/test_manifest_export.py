@@ -5,8 +5,8 @@ import hashlib
 import json
 import unittest
 
-from cardputer_mcp.build_artifacts import manifest_digest
-from cardputer_mcp.manifest_export import (
+from esp_device_broker.build_artifacts import manifest_digest
+from esp_device_broker.manifest_export import (
     MAX_CACHE_BYTES,
     MAX_EXPORT_BYTES,
     canonical_json,

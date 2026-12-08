@@ -15,10 +15,10 @@ import pytest
 import test_flash_policy
 from test_flash_lifecycle import FakeDriver
 
-from cardputer_mcp.flash_lifecycle import FlashFailure, FlashLifecycle, OperationPlan
-from cardputer_mcp.flash_lkg_store import FirmwareSnapshots
-from cardputer_mcp.flash_manifest import FlashBundle, FlashSegment
-from cardputer_mcp.models import TestName as Action
+from esp_device_broker.flash_lifecycle import FlashFailure, FlashLifecycle, OperationPlan
+from esp_device_broker.flash_lkg_store import FirmwareSnapshots
+from esp_device_broker.flash_manifest import FlashBundle, FlashSegment
+from esp_device_broker.models import TestName as Action
 
 # Reuse the real-broker/fake-driver fixture (prior backup + flashed LKG).
 env = test_flash_policy.env
@@ -364,7 +364,7 @@ async def test_backup_persistence_failure_needs_review_without_write(env, existi
 
 async def test_failed_flash_job_reports_recovery_evidence_from_broker_state(env):
     """The agent can retry without guessing: attempted hashes, unchanged LKG, next step."""
-    from cardputer_mcp import job_reads
+    from esp_device_broker import job_reads
 
     metadata, _ = FirmwareSnapshots(_lkg_root(env)).load(env.selected)
     app = metadata["bundle"]["segments"][-1]

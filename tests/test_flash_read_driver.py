@@ -11,10 +11,10 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from cardputer_mcp.build_process import ProcessDeadlineExpired
-from cardputer_mcp.flash_driver import NativeFlashDriver
-from cardputer_mcp.flash_lifecycle import FlashFailure
-from cardputer_mcp.flash_read_progress import ReadProgress
+from esp_device_broker.build_process import ProcessDeadlineExpired
+from esp_device_broker.flash_driver import NativeFlashDriver
+from esp_device_broker.flash_lifecycle import FlashFailure
+from esp_device_broker.flash_read_progress import ReadProgress
 
 
 class ReadDriverTests(unittest.TestCase):
@@ -101,7 +101,7 @@ class ReadDriverTests(unittest.TestCase):
 
         self.driver.process.run = run
         self.progress = patch(
-            "cardputer_mcp.flash_driver.ReadProgress",
+            "esp_device_broker.flash_driver.ReadProgress",
             lambda size, seconds: ReadProgress(size, seconds, clock=lambda: self.now),
         )
         self.progress.start()

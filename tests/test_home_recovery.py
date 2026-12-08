@@ -9,17 +9,17 @@ from types import SimpleNamespace
 
 import pytest
 
-from cardputer_mcp.broker import Broker, BrokerError, digest_plan
-from cardputer_mcp.config import SerialSettings, Settings
-from cardputer_mcp.home_recovery import (
+from esp_device_broker.broker import Broker, BrokerError, digest_plan
+from esp_device_broker.config import SerialSettings, Settings
+from esp_device_broker.home_recovery import (
     CancelHomeRecovery,
     HomeRecovery,
     RequestHomeRecovery,
 )
-from cardputer_mcp.models import TestName as Action
-from cardputer_mcp.ports import PortInfo
-from cardputer_mcp.serial_backend import SerialBackend
-from cardputer_mcp.store import Store
+from esp_device_broker.models import TestName as Action
+from esp_device_broker.ports import PortInfo
+from esp_device_broker.serial_backend import SerialBackend
+from esp_device_broker.store import Store
 
 
 class Clock:

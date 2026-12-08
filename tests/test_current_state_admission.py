@@ -9,15 +9,15 @@ from test_broker import broker as broker
 from test_broker import plan
 from test_profile_jobs import register
 
-from cardputer_mcp.broker import BrokerError
-from cardputer_mcp.models import (
+from esp_device_broker.broker import BrokerError
+from esp_device_broker.models import (
     AcquireRequest,
     ExecuteRequest,
     LeaseRequest,
     Origin,
     PrepareRequest,
 )
-from cardputer_mcp.models import TestName as Action
+from esp_device_broker.models import TestName as Action
 
 
 def history(broker):

@@ -8,9 +8,9 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from cardputer_mcp.build_locations import build_location, claim_build_directory
-from cardputer_mcp.firmware_build import FirmwareBuild
-from cardputer_mcp.store import Store
+from esp_device_broker.build_locations import build_location, claim_build_directory
+from esp_device_broker.firmware_build import FirmwareBuild
+from esp_device_broker.store import Store
 
 
 def digest(value):
@@ -100,7 +100,7 @@ class DurableBuildArtifactTests(unittest.TestCase):
 
     def test_flash_owned_context_uses_durable_reference_after_restart(self):
         try:
-            from cardputer_mcp.firmware_flash import FirmwareFlash
+            from esp_device_broker.firmware_flash import FirmwareFlash
         except ModuleNotFoundError as error:
             self.skipTest(str(error))
         root, manifest = self.publish()

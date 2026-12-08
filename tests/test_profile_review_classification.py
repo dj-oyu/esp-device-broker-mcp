@@ -2,8 +2,8 @@
 
 import pytest
 
-from cardputer_mcp.broker import digest_plan
-from cardputer_mcp.store import Store
+from esp_device_broker.broker import digest_plan
+from esp_device_broker.store import Store
 
 
 @pytest.mark.parametrize(

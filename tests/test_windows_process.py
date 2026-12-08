@@ -8,14 +8,14 @@ from typing import Any
 
 import pytest
 
-from cardputer_mcp import windows_process as wp
+from esp_device_broker import windows_process as wp
 
 ARGS = [r"C:\Program Files\Tunnel\tunnel-client.exe", "run"]
 CWD = r"C:\Program Files\Tunnel"
 ENV = {
     "SYSTEMROOT": r"C:\Windows",
-    "CARDPUTER_TUNNEL_API_KEY": "synthetic-api-secret",
-    "CARDPUTER_TUNNEL_BEARER": "Bearer synthetic-bearer",
+    "BROKER_TUNNEL_API_KEY": "synthetic-api-secret",
+    "BROKER_TUNNEL_BEARER": "Bearer synthetic-bearer",
 }
 
 

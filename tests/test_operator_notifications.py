@@ -2,9 +2,9 @@
 
 import pytest
 
-from cardputer_mcp.build_logs import BuildLogs
-from cardputer_mcp.logs import Event, LogBook
-from cardputer_mcp.store import Store
+from esp_device_broker.build_logs import BuildLogs
+from esp_device_broker.logs import Event, LogBook
+from esp_device_broker.store import Store
 
 
 async def test_commits_wake_only_after_success_and_rollback_does_not_notify(tmp_path):

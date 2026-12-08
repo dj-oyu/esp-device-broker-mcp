@@ -4,8 +4,8 @@ import asyncio
 
 from test_authenticated_mock import authenticated_mock as authenticated_mock
 
-from cardputer_mcp.broker import Broker
-from cardputer_mcp.client import call, connect
+from esp_device_broker.broker import Broker
+from esp_device_broker.client import call, connect
 
 LOCAL = "a" * 64
 REMOTE = "b" * 64

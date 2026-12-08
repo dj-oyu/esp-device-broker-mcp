@@ -15,15 +15,15 @@ import pytest
 import uvicorn
 from server_ready import LOG_LEVEL, wait_until_started
 
-from cardputer_mcp import server as server_module
-from cardputer_mcp.auth import AuthState
-from cardputer_mcp.backend import MockBackend
-from cardputer_mcp.broker import Broker
-from cardputer_mcp.client import call, connect
-from cardputer_mcp.config import Settings
-from cardputer_mcp.key_registry import IssuedKey, KeyRegistry, KeyRegistryError
-from cardputer_mcp.models import Origin
-from cardputer_mcp.server import create_app
+from esp_device_broker import server as server_module
+from esp_device_broker.auth import AuthState
+from esp_device_broker.backend import MockBackend
+from esp_device_broker.broker import Broker
+from esp_device_broker.client import call, connect
+from esp_device_broker.config import Settings
+from esp_device_broker.key_registry import IssuedKey, KeyRegistry, KeyRegistryError
+from esp_device_broker.models import Origin
+from esp_device_broker.server import create_app
 
 LOCAL = "a" * 64
 REMOTE = "b" * 64
@@ -79,7 +79,7 @@ async def registry_service(
     if getattr(request, "param", None) == "automatic":
         monkeypatch.setattr(server_module, "default_key_registry_path", lambda: path)
         monkeypatch.setattr(
-            "cardputer_mcp.registry_defaults.KeyRegistry",
+            "esp_device_broker.registry_defaults.KeyRegistry",
             lambda path, *, create: KeyRegistry(path, clock=lambda: now[0], create=create),
         )
         app = create_app(settings, resident, auth=auth, require_auth=True)

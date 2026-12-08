@@ -2,7 +2,7 @@
 
 import pytest
 
-from cardputer_mcp.device_observation import DeviceLogCollector, DeviceObservation
+from esp_device_broker.device_observation import DeviceLogCollector, DeviceObservation
 
 _SYNTHETIC_HEX = b"abcdef0123456789"
 

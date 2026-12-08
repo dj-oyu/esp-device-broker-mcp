@@ -6,12 +6,12 @@ import sqlite3
 import pytest
 from test_serial_backend import backend, config
 
-from cardputer_mcp.backend import DeviceDisconnected, DeviceOperationFailure
-from cardputer_mcp.broker import Broker
-from cardputer_mcp.config import Settings
-from cardputer_mcp.models import AcquireRequest, ExecuteRequest, LogRequest, Origin, PrepareRequest
-from cardputer_mcp.models import TestName as Action
-from cardputer_mcp.store import Store
+from esp_device_broker.backend import DeviceDisconnected, DeviceOperationFailure
+from esp_device_broker.broker import Broker
+from esp_device_broker.config import Settings
+from esp_device_broker.models import AcquireRequest, ExecuteRequest, LogRequest, Origin, PrepareRequest
+from esp_device_broker.models import TestName as Action
+from esp_device_broker.store import Store
 
 
 @pytest.mark.parametrize("failure_kind", ["silence", "noise", "read_error", "write_error"])

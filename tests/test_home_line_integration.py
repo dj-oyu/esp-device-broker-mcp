@@ -7,10 +7,10 @@ from types import SimpleNamespace
 
 from test_serial_capture import device
 
-from cardputer_mcp.broker import Broker
-from cardputer_mcp.config import Settings
-from cardputer_mcp.models import AcquireRequest, ExecuteRequest, Origin, PrepareRequest
-from cardputer_mcp.models import TestName as Action
+from esp_device_broker.broker import Broker
+from esp_device_broker.config import Settings
+from esp_device_broker.models import AcquireRequest, ExecuteRequest, Origin, PrepareRequest
+from esp_device_broker.models import TestName as Action
 
 PRINCIPAL = "ephemeral:local_cli"
 SECRET = "SYNTHETIC_PRIVATE_HOME_SENTINEL"

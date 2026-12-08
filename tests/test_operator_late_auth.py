@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from cardputer_mcp.models import Origin
-from cardputer_mcp.operator_api import OperatorAPI
+from esp_device_broker.models import Origin
+from esp_device_broker.operator_api import OperatorAPI
 
 
 @pytest.mark.parametrize(

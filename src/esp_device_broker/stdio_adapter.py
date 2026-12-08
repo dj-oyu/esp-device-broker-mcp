@@ -377,9 +377,9 @@ _KEY_GUIDANCE: dict[str, dict[str, object]] = {
         "next_step": (
             "Put a valid key in MCP_AUTH_TOKEN of the env file this adapter was "
             "started with, then retry the call; no client restart is needed. To "
-            "replace a key that is still active, run: cardputer.exe keys rotate "
+            "replace a key that is still active, run: esp-broker.exe keys rotate "
             "--key-id <key-id> --write-env <env-file>. An expired or revoked key "
-            "cannot be rotated: issue a new one with cardputer.exe keys issue and "
+            "cannot be rotated: issue a new one with esp-broker.exe keys issue and "
             "write it into the same env file."
         ),
     },
@@ -392,7 +392,7 @@ _KEY_GUIDANCE: dict[str, dict[str, object]] = {
         ),
         "next_step": (
             "Fix the env file (only MCP_AUTH_TOKEN and optionally "
-            "CARDPUTER_BROKER_URL, no quotes or spaces), then retry the call; no "
+            "BROKER_URL, no quotes or spaces), then retry the call; no "
             "client restart is needed."
         ),
     },
@@ -400,7 +400,7 @@ _KEY_GUIDANCE: dict[str, dict[str, object]] = {
         "client_key_rejected": True,
         "detail": (
             "The broker rejected the current client key, and the env file now names "
-            "a different CARDPUTER_BROKER_URL. A running adapter never switches "
+            "a different BROKER_URL. A running adapter never switches "
             "brokers, so it resent nothing."
         ),
         "next_step": (

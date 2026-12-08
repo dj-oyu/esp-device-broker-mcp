@@ -18,11 +18,11 @@ from test_authenticated_mock import LOCAL, REMOTE
 from test_authenticated_mock import authenticated_mock as authenticated_mock
 from test_authenticated_mock import event_loop_policy as event_loop_policy
 
-from cardputer_mcp.broker import digest_plan
-from cardputer_mcp.client import call, connect
-from cardputer_mcp.gui_timeline import TimelineSnapshot
-from cardputer_mcp.history_archive import archive_history
-from cardputer_mcp.store import Store
+from esp_device_broker.broker import digest_plan
+from esp_device_broker.client import call, connect
+from esp_device_broker.gui_timeline import TimelineSnapshot
+from esp_device_broker.history_archive import archive_history
+from esp_device_broker.store import Store
 
 PRINCIPAL = "ephemeral:remote_mcp"
 SECRET = "SYNTHETIC_PRIVATE_DETAIL"

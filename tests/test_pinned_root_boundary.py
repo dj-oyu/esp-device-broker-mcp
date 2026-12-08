@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from test_source_lifecycle import CacheFixture
 
-from cardputer_mcp.source_snapshot import SourceError, pin_root
+from esp_device_broker.source_snapshot import SourceError, pin_root
 
 
 def make_dir_link(link: Path, target: Path) -> None:
@@ -50,7 +50,7 @@ class PinnedRootTests(CacheFixture, unittest.TestCase):
         reused = self.fetch(1, job="source-1-again")
         self.assertTrue(reused["reused"])
         self.assertEqual(self.downloads, 1)
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=1):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=1):
             second = self.fetch(2)
         self.assertFalse((self.real / first["source_receipt"] / "source").exists())
         self.assertTrue((self.real / first["source_receipt"] / "receipt.json").exists())
@@ -85,7 +85,7 @@ class PinnedRootTests(CacheFixture, unittest.TestCase):
         payload = self.real / first["source_receipt"] / "source"
         make_dir_link(payload / "escape", outside)
         self.addCleanup(remove_dir_link, payload / "escape")
-        with patch.dict("cardputer_mcp.source_snapshot.LIMITS", cache_snapshots=1):
+        with patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=1):
             with self.assertRaises(SourceError):
                 self.fetch(2)
         self.assertEqual((outside / "secret.txt").read_text(), "keep")

@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from cardputer_mcp.key_registry import KeyRegistry, KeyRegistryError
-from cardputer_mcp.models import Origin
-from cardputer_mcp.registry_defaults import (
+from esp_device_broker.key_registry import KeyRegistry, KeyRegistryError
+from esp_device_broker.models import Origin
+from esp_device_broker.registry_defaults import (
     LiveKeyRegistry,
     default_key_registry_path,
     prepare_default_key_directory,
@@ -38,7 +38,7 @@ def test_default_is_stable_across_cwd_and_executable(automatic_path, tmp_path, m
     version = tmp_path / "versions" / "synthetic"
     version.mkdir(parents=True)
     monkeypatch.chdir(version)
-    monkeypatch.setattr("sys.executable", str(version / "cardputer.exe"))
+    monkeypatch.setattr("sys.executable", str(version / "esp-broker.exe"))
     assert default_key_registry_path() == automatic_path
     assert not automatic_path.exists()
 

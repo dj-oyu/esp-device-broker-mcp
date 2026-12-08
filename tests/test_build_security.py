@@ -2,7 +2,7 @@
 
 import unittest
 
-from cardputer_mcp.build_security import BuildSecurityConfigError, interpret_idf601_security
+from esp_device_broker.build_security import BuildSecurityConfigError, interpret_idf601_security
 
 
 class IDF601SecurityTests(unittest.TestCase):

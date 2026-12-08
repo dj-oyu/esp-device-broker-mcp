@@ -27,7 +27,7 @@ class WindowsReleaseTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.folder = Path(self.temporary.name)
-        self.exe = self.folder / "cardputer.exe"
+        self.exe = self.folder / "esp-broker.exe"
         pe = bytearray(72)
         pe[:2] = b"MZ"
         struct.pack_into("<I", pe, 60, 64)
@@ -131,7 +131,7 @@ class WindowsReleaseTests(unittest.TestCase):
 
     def test_modified_executable_is_rejected(self):
         archive = self.archive()
-        self.rewrite(archive, "cardputer.exe", self.exe.read_bytes() + b"tampered")
+        self.rewrite(archive, "esp-broker.exe", self.exe.read_bytes() + b"tampered")
         with self.assertRaisesRegex(ValueError, "payload_hash"):
             verify_archive(archive, self.ref, self.commit)
 
@@ -160,7 +160,7 @@ class WindowsReleaseTests(unittest.TestCase):
                 self.archive()
 
     def test_frozen_adapter_excludes_executable_installation(self):
-        path = ROOT / "src/cardputer_mcp/client_environment.py"
+        path = ROOT / "src/esp_device_broker/client_environment.py"
         spec = importlib.util.spec_from_file_location("release_client_environment", path)
         module = importlib.util.module_from_spec(spec)
         sys.modules[spec.name] = module
@@ -175,7 +175,7 @@ class WindowsReleaseTests(unittest.TestCase):
             self.assertEqual(module._adapter_root(), self.folder.resolve())
 
     def test_frozen_private_file_rejects_installation_and_extraction(self):
-        path = ROOT / "src/cardputer_mcp/client_environment.py"
+        path = ROOT / "src/esp_device_broker/client_environment.py"
         spec = importlib.util.spec_from_file_location("release_client_boundary", path)
         module = importlib.util.module_from_spec(spec)
         sys.modules[spec.name] = module
@@ -203,7 +203,7 @@ class WindowsReleaseTests(unittest.TestCase):
 
         with (
             patch.object(sys, "frozen", True, create=True),
-            patch.object(sys, "executable", str(app / "cardputer.exe")),
+            patch.object(sys, "executable", str(app / "esp-broker.exe")),
             patch.object(sys, "_MEIPASS", str(extraction), create=True),
             patch.object(Path, "lstat", fixture_lstat),
         ):

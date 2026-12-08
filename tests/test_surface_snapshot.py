@@ -15,9 +15,9 @@ import httpx2
 import pytest
 from surface_harness import REMOTE, raw, serve
 
-from cardputer_mcp.client import SURFACE_TOOLS, connect
-from cardputer_mcp.config import Settings
-from cardputer_mcp.server import create_server
+from esp_device_broker.client import SURFACE_TOOLS, connect
+from esp_device_broker.config import Settings
+from esp_device_broker.server import create_server
 
 SNAPSHOT = Path(__file__).parent / "fixtures" / "surface_tools_list.json"
 
@@ -133,7 +133,7 @@ async def test_text_content_encoding_per_tool(
 
 
 INSTRUCTIONS = (
-    "Single-owner Cardputer broker. Mock mode is the default. Explicit serial mode "
+    "Single-owner ESP Device Broker. Mock mode is the default. Explicit serial mode "
     "supports bounded observation, HELLO and HOME render-buffer capture, with "
     "authenticated, scoped clients. Acquire, prepare, then explicitly execute_test. "
     "Preparation alone never requests execution. Capture sends one s and takes the current screen "
@@ -162,5 +162,5 @@ async def test_in_process_catalog_and_instructions_match(
     assert json.dumps(actual, indent=2, sort_keys=True) + "\n" == SNAPSHOT.read_text(
         encoding="utf-8"
     )
-    assert (server.name, server.version) == ("Cardputer Device Broker", "0.14.0rc3")
+    assert (server.name, server.version) == ("ESP Device Broker", "0.14.0rc3")
     assert server.instructions == INSTRUCTIONS

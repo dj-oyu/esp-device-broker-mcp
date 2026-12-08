@@ -139,7 +139,7 @@ class OperatorClient:
     def __init__(self, url: str, token: str) -> None:
         self.base_url = operator_base_url(url)
         if not token or any(character.isspace() or ord(character) < 32 for character in token):
-            raise OperatorClientError("CARDPUTER_LOCAL_TOKEN must contain the local broker token.")
+            raise OperatorClientError("BROKER_LOCAL_TOKEN must contain the local broker token.")
         self._token = token
 
     def state(self) -> dict[str, Any]:
@@ -261,7 +261,7 @@ class OperatorClient:
                     }
                 )
             raise OperatorClientError(
-                "Local operator authentication failed. Check CARDPUTER_LOCAL_TOKEN."
+                "Local operator authentication failed. Check BROKER_LOCAL_TOKEN."
             )
         if response.status_code != 200:
             raise OperatorClientError(

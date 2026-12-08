@@ -1,6 +1,6 @@
 import pytest
 
-from cardputer_mcp.app_wire import (
+from esp_device_broker.app_wire import (
     MAX_WIRE,
     Decoder,
     Op,

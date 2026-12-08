@@ -13,13 +13,13 @@ from typing import Any
 import pytest
 from test_registry_http import registry_service as registry_service
 
-from cardputer_mcp.broker import BrokerError
-from cardputer_mcp.client import connect
-from cardputer_mcp.continuation import TicketError
-from cardputer_mcp.models import LogCursor
-from cardputer_mcp.public_reasons import PUBLIC_REASON_CODES
-from cardputer_mcp.source_snapshot import CacheScanLimit, SourceError
-from cardputer_mcp.surface import _convert, _result
+from esp_device_broker.broker import BrokerError
+from esp_device_broker.client import connect
+from esp_device_broker.continuation import TicketError
+from esp_device_broker.models import LogCursor
+from esp_device_broker.public_reasons import PUBLIC_REASON_CODES
+from esp_device_broker.source_snapshot import CacheScanLimit, SourceError
+from esp_device_broker.surface import _convert, _result
 
 SECRET = "C:/SYNTHETIC_PRIVATE_PATH/secret.txt"
 GENERIC = {

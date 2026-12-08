@@ -11,11 +11,11 @@ from pathlib import Path
 
 import pytest
 
-from cardputer_mcp.broker import BrokerError
-from cardputer_mcp.models import Origin
-from cardputer_mcp.server import Principal, require_principal
+from esp_device_broker.broker import BrokerError
+from esp_device_broker.models import Origin
+from esp_device_broker.server import Principal, require_principal
 
-SRC = Path(__file__).resolve().parents[1] / "src" / "cardputer_mcp"
+SRC = Path(__file__).resolve().parents[1] / "src" / "esp_device_broker"
 
 READ = Principal("key:read", Origin.REMOTE, frozenset({"read"}))
 CONTROL = Principal("key:control", Origin.LOCAL, frozenset({"read", "control"}))

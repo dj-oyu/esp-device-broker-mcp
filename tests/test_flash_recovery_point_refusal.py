@@ -10,12 +10,12 @@ import json
 import pytest
 import test_flash_policy
 
-from cardputer_mcp.broker import BrokerError, RecoveryPointRefusal
-from cardputer_mcp.models import AcquireRequest, LeaseRequest, Origin, PrepareRequest
-from cardputer_mcp.models import TestName as Action
-from cardputer_mcp.public_errors import to_public
-from cardputer_mcp.public_reasons import RECOVERY_POINT_NEXT_STEPS
-from cardputer_mcp.surface import _result
+from esp_device_broker.broker import BrokerError, RecoveryPointRefusal
+from esp_device_broker.models import AcquireRequest, LeaseRequest, Origin, PrepareRequest
+from esp_device_broker.models import TestName as Action
+from esp_device_broker.public_errors import to_public
+from esp_device_broker.public_reasons import RECOVERY_POINT_NEXT_STEPS
+from esp_device_broker.surface import _result
 
 env = test_flash_policy.env
 

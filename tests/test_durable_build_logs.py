@@ -12,14 +12,14 @@ import uvicorn
 from mcp.types import CallToolRequest, CallToolRequestParams, CallToolResult
 from server_ready import LOG_LEVEL, wait_until_started
 
-from cardputer_mcp.auth import AuthState
-from cardputer_mcp.broker import Broker
-from cardputer_mcp.build_logs import BuildLogs
-from cardputer_mcp.client import call, connect
-from cardputer_mcp.config import BuildProject, Settings
-from cardputer_mcp.manifest_export import make_manifest_export, manifest_export_sha256
-from cardputer_mcp.models import BuildLogRequest, Origin
-from cardputer_mcp.server import create_app
+from esp_device_broker.auth import AuthState
+from esp_device_broker.broker import Broker
+from esp_device_broker.build_logs import BuildLogs
+from esp_device_broker.client import call, connect
+from esp_device_broker.config import BuildProject, Settings
+from esp_device_broker.manifest_export import make_manifest_export, manifest_export_sha256
+from esp_device_broker.models import BuildLogRequest, Origin
+from esp_device_broker.server import create_app
 
 LOCAL, REMOTE = "a" * 64, "b" * 64
 OWNER = "ephemeral:remote_mcp"

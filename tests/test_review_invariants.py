@@ -6,19 +6,19 @@ from pathlib import Path
 
 import pytest
 
-from cardputer_mcp.backend import MockBackend
-from cardputer_mcp.broker import Broker, BrokerError
-from cardputer_mcp.config import Settings
-from cardputer_mcp.models import (
+from esp_device_broker.backend import MockBackend
+from esp_device_broker.broker import Broker, BrokerError
+from esp_device_broker.config import Settings
+from esp_device_broker.models import (
     AcquireRequest,
     ExecuteRequest,
     Origin,
     PrepareRequest,
 )
-from cardputer_mcp.models import (
+from esp_device_broker.models import (
     TestName as CardputerTestName,
 )
-from cardputer_mcp.store import Store
+from esp_device_broker.store import Store
 
 # A bounded harness guard for real SQLite/OS-lock IO, not a broker lease or
 # latency assertion. Authorization expiry is controlled by Clock below.
@@ -199,7 +199,7 @@ async def test_review_same_os_user_with_different_home_keeps_one_device_lock(
 ) -> None:
     # HOME is process configuration, not an OS-user identity. Keep all lockfiles
     # inside the test directory while exercising the real default lock resolver.
-    monkeypatch.setattr("cardputer_mcp.broker.tempfile.gettempdir", lambda: str(tmp_path))
+    monkeypatch.setattr("esp_device_broker.broker.tempfile.gettempdir", lambda: str(tmp_path))
     monkeypatch.setenv("HOME", str(tmp_path / "home_one"))
     first = Broker(Settings(state_dir=tmp_path / "one"))
     monkeypatch.setenv("HOME", str(tmp_path / "home_two"))

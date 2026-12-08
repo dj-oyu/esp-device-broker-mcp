@@ -7,11 +7,11 @@ import pytest
 from test_operator_live_http import actor, answer
 from test_operator_live_http import operator as operator
 
-from cardputer_mcp.app_events import AppEvents
-from cardputer_mcp.app_models import AppSessionOptions
-from cardputer_mcp.app_sessions import RunningApp
-from cardputer_mcp.models import AcquireRequest, Origin, PrepareRequest
-from cardputer_mcp.models import TestName as Action
+from esp_device_broker.app_events import AppEvents
+from esp_device_broker.app_models import AppSessionOptions
+from esp_device_broker.app_sessions import RunningApp
+from esp_device_broker.models import AcquireRequest, Origin, PrepareRequest
+from esp_device_broker.models import TestName as Action
 
 
 @pytest.fixture

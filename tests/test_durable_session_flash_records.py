@@ -10,13 +10,13 @@ import sqlite3
 import pytest
 import test_flash_policy
 
-from cardputer_mcp import job_logs
-from cardputer_mcp.app_events import AppEvents
-from cardputer_mcp.app_models import AppEventCursor, AppEventsRequest, AppSessionOptions
-from cardputer_mcp.broker import Broker, BrokerError
-from cardputer_mcp.config import Settings
-from cardputer_mcp.job_logs import JobLogStore
-from cardputer_mcp.models import (
+from esp_device_broker import job_logs
+from esp_device_broker.app_events import AppEvents
+from esp_device_broker.app_models import AppEventCursor, AppEventsRequest, AppSessionOptions
+from esp_device_broker.broker import Broker, BrokerError
+from esp_device_broker.config import Settings
+from esp_device_broker.job_logs import JobLogStore
+from esp_device_broker.models import (
     AcquireRequest,
     BuildLogRequest,
     CancelRequest,
@@ -24,7 +24,7 @@ from cardputer_mcp.models import (
     Origin,
     PrepareRequest,
 )
-from cardputer_mcp.models import TestName as Workflow
+from esp_device_broker.models import TestName as Workflow
 
 env = test_flash_policy.env
 SECRET = "SYNTHETIC_TOKEN_VALUE"
@@ -267,7 +267,7 @@ async def test_failed_flash_outcome_is_persisted_and_readable_after_ram_loss(env
 
 async def test_prewrite_failure_outcome_says_no_write_and_success_names_lkg(env):
     metadata_root = env.broker.settings.flash_devices["fixture"].backup_directory / "lkg"
-    from cardputer_mcp.flash_lkg_store import FirmwareSnapshots
+    from esp_device_broker.flash_lkg_store import FirmwareSnapshots
 
     metadata, _ = FirmwareSnapshots(metadata_root).load(env.selected)
     app = metadata["bundle"]["segments"][-1]

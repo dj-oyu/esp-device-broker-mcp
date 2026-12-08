@@ -1,10 +1,10 @@
-"""Tests for the interactive `cardputer init` CLI setup wizard."""
+"""Tests for the interactive `esp-broker init` CLI setup wizard."""
 
 from pathlib import Path
 
-from cardputer_mcp.config import load_settings
-from cardputer_mcp.init_wizard import detect_environment, run_wizard
-from cardputer_mcp.ports import PortInfo
+from esp_device_broker.config import load_settings
+from esp_device_broker.init_wizard import detect_environment, run_wizard
+from esp_device_broker.ports import PortInfo
 
 
 def _make_fake_env(tmp_path: Path) -> dict[str, str]:

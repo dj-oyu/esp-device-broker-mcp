@@ -8,10 +8,10 @@ import pytest
 from test_operator_review import post, principal, unused_app
 from test_pending_execution import prepare, running, submit
 
-from cardputer_mcp import cancellation, operator_stop
-from cardputer_mcp.broker import BrokerError, digest_plan
-from cardputer_mcp.models import FLASH_TESTS, CancelRequest, Origin
-from cardputer_mcp.operator_api import OperatorAPI
+from esp_device_broker import cancellation, operator_stop
+from esp_device_broker.broker import BrokerError, digest_plan
+from esp_device_broker.models import FLASH_TESTS, CancelRequest, Origin
+from esp_device_broker.operator_api import OperatorAPI
 
 
 def audit(broker, job_id):
