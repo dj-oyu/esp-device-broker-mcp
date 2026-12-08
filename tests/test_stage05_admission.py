@@ -14,7 +14,7 @@ import json
 import pytest
 from test_pending_execution import prepare, running, submit
 
-import cardputer_mcp.broker as broker_module
+import cardputer_mcp.broker_worker as broker_worker_module
 from cardputer_mcp import cancellation, operator_review, resource_recheck
 from cardputer_mcp.broker import Broker, BrokerError
 from cardputer_mcp.continuation import Deferred, Tickets
@@ -119,7 +119,7 @@ def _callback_expires_lease(b, c, d, mp):
 
 def _flash_binding_invalid(b, c, d, mp):
     b._flash_bindings[JOB] = object()
-    mp.setattr(broker_module, "validate_binding", lambda *args: False)
+    mp.setattr(broker_worker_module, "validate_binding", lambda *args: False)
 
 
 def _second_callback(answer_second):

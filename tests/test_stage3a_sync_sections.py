@@ -14,16 +14,17 @@ from pathlib import Path
 import pytest
 
 import cardputer_mcp.broker as broker_module
+import cardputer_mcp.broker_worker as broker_worker_module
 import cardputer_mcp.job_kinds as job_kinds
 from cardputer_mcp.broker import Broker
 from cardputer_mcp.job_kinds import JOB_KINDS, kind_for
 from cardputer_mcp.models import TestName as Action
 
-MODULES = (broker_module, job_kinds)
+MODULES = (broker_worker_module, job_kinds)
 # Sections that must exist and be marked; the scan below also covers every other
 # function decorated with ``@sync_section``.
 REQUIRED = {
-    "broker.py": {"admit", "finish", "_accept_result", "_finish_failure", "_finish_success"}
+    "broker_worker.py": {"admit", "finish", "_accept_result", "_finish_failure", "_finish_success"}
     | {"_close_admitted"},
     "job_kinds.py": {
         "_commit_app_session",
@@ -131,7 +132,7 @@ def clean():
 
 
 def test_runtime_sections_are_not_coroutines():
-    for name in REQUIRED["broker.py"]:
+    for name in REQUIRED["broker_worker.py"]:
         function = getattr(Broker, name)
         assert not inspect.iscoroutinefunction(function), name
         assert not inspect.isgeneratorfunction(function), name
@@ -148,7 +149,7 @@ def test_every_test_name_has_one_declared_kind():
 
 
 def test_the_worker_awaits_only_the_queue_the_prefetch_and_the_executor():
-    _, tree = _module_tree(broker_module)
+    _, tree = _module_tree(broker_worker_module)
     work = next(
         node
         for node in ast.walk(tree)

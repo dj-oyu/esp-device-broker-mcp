@@ -93,12 +93,16 @@ def _broker_function(tree, name):
 
 
 def test_the_broker_gates_go_through_the_authority():
-    _, tree = _module_tree(broker_module)
-    for name, call in (
-        ("_execute", "self.authority.check"),
-        ("admit", "self.authority.check"),
-        ("_running_authorized", "self.authority.allows"),
-        ("_flash_live", "self.authority.allows"),
+    import cardputer_mcp.broker_execution as broker_execution_module
+    import cardputer_mcp.broker_worker as broker_worker_module
+
+    _, exec_tree = _module_tree(broker_execution_module)
+    _, worker_tree = _module_tree(broker_worker_module)
+    for tree, name, call in (
+        (exec_tree, "_execute", "self.authority.check"),
+        (worker_tree, "admit", "self.authority.check"),
+        (worker_tree, "_running_authorized", "self.authority.allows"),
+        (worker_tree, "_flash_live", "self.authority.allows"),
     ):
         function = _broker_function(tree, name)
         calls = [
@@ -108,6 +112,7 @@ def test_the_broker_gates_go_through_the_authority():
         # No copied chain is left beside the authority call.
         for direct in ("live_binding", "flash_digests"):
             assert direct not in calls, (name, direct)
-    assert _decorated(_broker_function(tree, "admit"))
-    source = Path(inspect.getsourcefile(broker_module)).read_text(encoding="utf-8")
-    assert "requires_current_principal" not in source
+    assert _decorated(_broker_function(worker_tree, "admit"))
+    for mod in (broker_module, broker_execution_module, broker_worker_module):
+        source = Path(inspect.getsourcefile(mod)).read_text(encoding="utf-8")
+        assert "requires_current_principal" not in source
