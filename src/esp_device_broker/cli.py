@@ -122,13 +122,17 @@ def parser() -> argparse.ArgumentParser:
     )
     init_cmd = sub.add_parser(
         "init",
-        help="Interactive setup wizard to generate a broker TOML (auto-detects PATH / ESP_HOME / IDF_PATH / USB)",
+        help=(
+            "Interactive setup wizard to generate a broker TOML "
+            "(auto-detects PATH / ESP_HOME / IDF_PATH / USB)"
+        ),
     )
+    init_cmd.add_argument("-o", "--output", type=Path, default=None, help="Output TOML file path")
     init_cmd.add_argument(
-        "-o", "--output", type=Path, default=None, help="Output TOML file path"
-    )
-    init_cmd.add_argument(
-        "-y", "--yes", action="store_true", help="Accept all auto-detected defaults non-interactively"
+        "-y",
+        "--yes",
+        action="store_true",
+        help="Accept all auto-detected defaults non-interactively",
     )
     webui = sub.add_parser(
         "webui",

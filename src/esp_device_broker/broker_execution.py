@@ -4,7 +4,7 @@ import math
 from collections.abc import Callable
 from contextlib import AbstractContextManager, nullcontext
 from functools import partial
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from . import build_options
 from .broker_types import (
@@ -34,9 +34,14 @@ from .models import (
 from .offload_io import IOMemo, complete, offload
 from .source_snapshot import SourceSnapshots
 
+if TYPE_CHECKING:
+    from .broker import Broker
+
 
 class BrokerExecutionMixin:
-    def _cancel_queued(self, reason: str) -> None:
+    execution_uncertain_reason: str | None
+
+    def _cancel_queued(self: "Broker", reason: str) -> None:  # type: ignore[misc]
         store = self._store()
         for intent in tuple(self._execution_intents.values()):
             self._cancel_execution_intent(intent, reason)
@@ -59,13 +64,13 @@ class BrokerExecutionMixin:
         if stopping:
             self.queue.put_nowait(None)
 
-    def _latch_execution(self, reason: str) -> None:
+    def _latch_execution(self: "Broker", reason: str) -> None:  # type: ignore[misc]
         self.execution_uncertain = True
         if self.execution_uncertain_reason is None:
             self.execution_uncertain_reason = reason
 
-    def _record_review(
-        self, job_id: str, result: str, diagnostic: dict[str, Any] | None = None
+    def _record_review(  # type: ignore[misc]
+        self: "Broker", job_id: str, result: str, diagnostic: dict[str, Any] | None = None
     ) -> None:
         """Move a running job to needs_review; never overwrite a committed outcome.
 
@@ -76,8 +81,8 @@ class BrokerExecutionMixin:
         if not self._store().ledger.transition(job_id, "needs_review", result, diagnostic):
             self._latch_execution("job_review_write_refused")
 
-    def _record_failure(
-        self,
+    def _record_failure(  # type: ignore[misc]
+        self: "Broker",
         job_id: str,
         result: str,
         diagnostic: dict[str, Any] | None,
@@ -101,7 +106,9 @@ class BrokerExecutionMixin:
         self.logs.append(Event.REVIEW)
         self._cancel_queued("recovery_review_required")
 
-    def _failure_evidence(self, plan: dict[str, Any], job_id: str, code: str) -> FailureEvidence:
+    def _failure_evidence(  # type: ignore[misc]
+        self: "Broker", plan: dict[str, Any], job_id: str, code: str
+    ) -> FailureEvidence:
         """Observed close/write evidence for a typed failure of the running job."""
         backend = self.backend
         try:
@@ -126,7 +133,7 @@ class BrokerExecutionMixin:
             write_possibly_started=write_started,
         )
 
-    def _cancel_execution_intent(self, intent: ExecutionIntent, reason: str) -> None:
+    def _cancel_execution_intent(self: "Broker", intent: ExecutionIntent, reason: str) -> None:  # type: ignore[misc]
         job = self._store().job(intent.job_id)
         if (
             job
@@ -143,7 +150,7 @@ class BrokerExecutionMixin:
         self._execution_bindings.pop(intent.job_id, None)
         self._flash_bindings.pop(intent.job_id, None)
 
-    def _execution_intent_binding_live(self, intent: ExecutionIntent) -> bool:
+    def _execution_intent_binding_live(self: "Broker", intent: ExecutionIntent) -> bool:  # type: ignore[misc]
         """Final callback-free identity/deadline checks; never extend an intent."""
         now = self.clock()
         return bool(
@@ -153,8 +160,8 @@ class BrokerExecutionMixin:
             and self._execution_lease_binding_live(intent)
         )
 
-    def _execution_lease_binding_live(
-        self, intent: ExecutionIntent, *, running: bool = False
+    def _execution_lease_binding_live(  # type: ignore[misc]
+        self: "Broker", intent: ExecutionIntent, *, running: bool = False
     ) -> bool:
         """Current lease authority, independent of the fixed admission deadline.
 
@@ -196,7 +203,7 @@ class BrokerExecutionMixin:
                 return False
         return True
 
-    def _execution_intent_live(self, intent: ExecutionIntent) -> bool:
+    def _execution_intent_live(self: "Broker", intent: ExecutionIntent) -> bool:  # type: ignore[misc]
         if not self._execution_intent_binding_live(intent):
             return False
         job = self._store().job(intent.job_id)
@@ -218,8 +225,8 @@ class BrokerExecutionMixin:
             and plan.get("device") == self.backend.device
         )
 
-    def _running_job_binding_live(
-        self, plan: dict[str, Any], intent: ExecutionIntent, *, committing: bool = False
+    def _running_job_binding_live(  # type: ignore[misc]
+        self: "Broker", plan: dict[str, Any], intent: ExecutionIntent, *, committing: bool = False
     ) -> bool:
         """Recheck the running job itself after callbacks, including atomic commit."""
         try:
@@ -255,7 +262,7 @@ class BrokerExecutionMixin:
         except Exception:
             return False
 
-    def pending_execution(self, plan_hash: str) -> ExecutionIntent | None:
+    def pending_execution(self: "Broker", plan_hash: str) -> ExecutionIntent | None:  # type: ignore[misc]
         """A bounded, callback-free lookup for local approval/review only."""
         for intent in self._execution_intents.values():
             if intent.plan_hash == plan_hash and self._execution_intent_live(intent):
@@ -264,7 +271,7 @@ class BrokerExecutionMixin:
                     return intent
         return None
 
-    def _prune_execution_intents(self) -> None:
+    def _prune_execution_intents(self: "Broker") -> None:  # type: ignore[misc]
         for intent in tuple(self._execution_intents.values()):
             if not self._execution_intent_live(intent):
                 reason = (
@@ -274,14 +281,14 @@ class BrokerExecutionMixin:
                 )
                 self._cancel_execution_intent(intent, reason)
 
-    def _execution_capacity_full(self) -> bool:
+    def _execution_capacity_full(self: "Broker") -> bool:  # type: ignore[misc]
         awaiting = sum(
             bool((job := self._store().job(intent.job_id)) and job["state"] == "awaiting_approval")
             for intent in self._execution_intents.values()
         )
         return self.queue.qsize() + awaiting >= self.settings.max_queue
 
-    def _execution_uncertain(self, *, allow_profile_cleanup: bool = False) -> bool:
+    def _execution_uncertain(self: "Broker", *, allow_profile_cleanup: bool = False) -> bool:  # type: ignore[misc]
         """Current resource/state uncertainty, never historical job outcomes.
 
         Active work is handled separately by the owner/worker queue. These
@@ -295,7 +302,7 @@ class BrokerExecutionMixin:
             or self.profile_jobs._uncertain(allow_owned_cleanup=allow_profile_cleanup)
         )
 
-    def _physical_busy(self) -> bool:
+    def _physical_busy(self: "Broker") -> bool:  # type: ignore[misc]
         return bool(
             self.active_job is not None
             or self.backend.hardware_connected
@@ -310,7 +317,7 @@ class BrokerExecutionMixin:
             or getattr(self.backend, "ownership_uncertain", False)
         )
 
-    def _principal_live(self, work: WorkSession) -> bool:
+    def _principal_live(self: "Broker", work: WorkSession) -> bool:  # type: ignore[misc]
         # Cached request authentication does not authorize a later FIFO grant.
         if self.principal_valid is None:
             return False
@@ -322,7 +329,7 @@ class BrokerExecutionMixin:
         except Exception:
             return False
 
-    def prepare(self, request: PrepareRequest) -> dict[str, Any]:
+    def prepare(self: "Broker", request: PrepareRequest) -> dict[str, Any]:  # type: ignore[misc]
         session = self._lease(request.session)
         store = self._store()
         if (
@@ -419,7 +426,7 @@ class BrokerExecutionMixin:
             "approval_required": False,
         }
 
-    def _source_plan_guard(self, plan: dict[str, Any]) -> AbstractContextManager[None]:
+    def _source_plan_guard(self: "Broker", plan: dict[str, Any]) -> AbstractContextManager[None]:  # type: ignore[misc]
         """Serialize indirect source reservations with reclamation through plan commit.
 
         Flash preflight checks owned artifacts before this call. Unlike a build
@@ -453,7 +460,7 @@ class BrokerExecutionMixin:
             "max_rendered_bytes": 32768,
         }
 
-    def _runtime_binding(self) -> str:
+    def _runtime_binding(self: "Broker") -> str:  # type: ignore[misc]
         """Callback-free configuration snapshot, separate from observed device proof."""
         config = getattr(self.backend, "config", None)
         return digest_plan(
@@ -465,13 +472,13 @@ class BrokerExecutionMixin:
             }
         )
 
-    def execute(self, request: ExecuteRequest) -> dict[str, Any]:
+    def execute(self: "Broker", request: ExecuteRequest) -> dict[str, Any]:  # type: ignore[misc]
         result = self._execute(request, "sync", None)
         assert result is not None
         return result
 
-    async def execute_async(
-        self, request: ExecuteRequest, reauthorize: Callable[[], None] | None = None
+    async def execute_async(  # type: ignore[misc]
+        self: "Broker", request: ExecuteRequest, reauthorize: Callable[[], None] | None = None
     ) -> dict[str, Any]:
         """Admit a request without blocking the loop on firmware file verification.
 
@@ -517,8 +524,8 @@ class BrokerExecutionMixin:
         assert result is not None
         return result
 
-    def _verify_execution_inputs(
-        self, plan_hash: str, session: Session, payload: dict[str, Any]
+    def _verify_execution_inputs(  # type: ignore[misc]
+        self: "Broker", plan_hash: str, session: Session, payload: dict[str, Any]
     ) -> FlashBinding | None:
         """Fresh preflight and flash provenance; firmware file work goes through pure_io."""
         # Fresh preflight preserves device, firmware and registered-tool binding.
@@ -530,8 +537,8 @@ class BrokerExecutionMixin:
             return prepare_binding(self, payload)
         return None
 
-    def _execute(
-        self,
+    def _execute(  # type: ignore[misc]
+        self: "Broker",
         request: ExecuteRequest,
         phase: str,
         prefetched: tuple[IOMemo, FlashBinding | None] | None,
@@ -622,7 +629,7 @@ class BrokerExecutionMixin:
         self.logs.append(Event.QUEUED)
         return {**self.job(job_id), "deduplicated": False}
 
-    def cancel(self, request: CancelRequest) -> dict[str, Any]:
+    def cancel(self: "Broker", request: CancelRequest) -> dict[str, Any]:  # type: ignore[misc]
         # A running job keeps its lease past the deadline; its owner can still stop it.
         session = self._lease(request.session, running_job=True)
         job = self.job(request.job_id)
@@ -657,4 +664,3 @@ class BrokerExecutionMixin:
             self.logs.append(Event.CANCELLED)
         self._execution_intents.pop(request.job_id, None)
         return self.job(request.job_id)
-

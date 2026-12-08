@@ -1,4 +1,4 @@
-"""Linux start scripts, run under bash against a stub `cardputer`; no broker, USB or network."""
+"""Linux start scripts, run under bash against a stub `esp-broker`; no broker, USB or network."""
 
 import os
 import shlex
@@ -11,13 +11,12 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-BROKER = ROOT / "start-cardputer.sh"
-STACK = ROOT / "start-cardputer-stack.sh"
+BROKER = ROOT / "start-broker.sh"
+STACK = ROOT / "start-broker-stack.sh"
 BASH = shutil.which("bash")
 
 pytestmark = pytest.mark.skipif(
-    BASH is None
-    or (sys.platform == "win32" and not os.environ.get("BROKER_RUN_LAUNCHER_TESTS")),
+    BASH is None or (sys.platform == "win32" and not os.environ.get("BROKER_RUN_LAUNCHER_TESTS")),
     reason="needs a POSIX bash (set BROKER_RUN_LAUNCHER_TESTS=1 to try Git Bash on Windows)",
 )
 
@@ -47,7 +46,7 @@ case $sub in
         printf '  "hardware_connected": false,\n  "ok": true\n}\n'
         ;;
     gateway | webui)
-        echo "$(env | grep -c -E '^(CARDPUTER|OPENAI)_') $*" >"$STUB_STATE/$sub.seen"
+        echo "$(env | grep -c -E '^(BROKER|OPENAI)_') $*" >"$STUB_STATE/$sub.seen"
         echo "${sub}_config_missing"
         ;;
 esac
@@ -67,7 +66,7 @@ def q(path):
 
 @pytest.fixture
 def setup(tmp_path):
-    exe = tmp_path / "cardputer"
+    exe = tmp_path / "esp-broker"
     exe.write_text(STUB)
     exe.chmod(0o755)
     profile_dir = tmp_path / "profile"
@@ -98,7 +97,7 @@ def run(setup, script, *args, mode="ok", pre="", post="", extra_env=None):
         f"--url {setup['url']} --log-dir {q(setup['logs'])} {' '.join(args)}\n"
         f'rc=$?\necho "rc=$rc"\n{post}\n'
         'echo "tokens=${#BROKER_LOCAL_TOKEN},${#BROKER_REMOTE_TOKEN}"\n'
-        '[ -z "${BROKER_BROKER_PID-}" ] || kill "$BROKER_BROKER_PID" 2>/dev/null\n'
+        '[ -z "${BROKER_PID-}" ] || kill "$BROKER_PID" 2>/dev/null\n'
     )
     env = {
         **base_env(),
@@ -201,7 +200,7 @@ def test_stack_starts_helpers_without_any_credentials(setup):
         extra_env={"OPENAI_API_KEY": "must-not-leak", "BROKER_TUNNEL_API_KEY": "nor-this"},
     )
     assert "rc=0" in result.stdout
-    for helper in ("gateway", "webui"):
+    for helper in ("webui",):
         seen = (setup["state"] / f"{helper}.seen").read_text()
         assert seen.startswith("0 "), seen  # no BROKER_* or OPENAI_* variables
         assert f"{helper} --config" in seen

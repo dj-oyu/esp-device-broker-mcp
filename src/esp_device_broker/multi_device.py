@@ -99,7 +99,7 @@ class MultiDeviceRouter:
 
     def _attach_broker(self, device_id: str, broker: Broker) -> None:
         # Bind this broker's LeaseManager into the shared MultiDeviceLeaseManager
-        shared_mgr = self.lease_pool.register_device(device_id, lambda b=broker: b._physical_busy())
+        shared_mgr = self.lease_pool.register_device(device_id, broker._physical_busy)
         broker.lease_pool = self.lease_pool
         broker.leases = shared_mgr
         self.brokers[device_id] = broker

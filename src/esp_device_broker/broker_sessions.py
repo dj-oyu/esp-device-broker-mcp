@@ -1,7 +1,7 @@
 """Device lease, work sessions, waiters, and operator queue controls."""
 
 import secrets
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 from .broker_types import (
@@ -29,9 +29,12 @@ from .models import (
 )
 from .resource_recheck import uncertainty
 
+if TYPE_CHECKING:
+    from .broker import Broker
+
 
 class BrokerSessionsMixin:
-    def _lease(self, capability: str | None, *, running_job: bool = False) -> Session:
+    def _lease(self: "Broker", capability: str | None, *, running_job: bool = False) -> Session:  # type: ignore[misc]
         """The live lease for `capability`.
 
         `running_job=True` (cancel only) also accepts a lease past its deadline while
@@ -52,7 +55,7 @@ class BrokerSessionsMixin:
             raise BrokerError("lease_expired_active_job_retains_ownership")
         return self.session
 
-    def _lease_kept_by_running_job(self, lease: Session) -> bool:
+    def _lease_kept_by_running_job(self: "Broker", lease: Session) -> bool:  # type: ignore[misc]
         """The lease is held past its deadline only because its own job is running."""
         job_id = self.active_job
         if job_id is None or lease.revoked or self.closing or self.session is not lease:
@@ -63,7 +66,7 @@ class BrokerSessionsMixin:
         plan = self._store().plan(job["plan_hash"])
         return bool(plan is not None and plan.get("session_id") == lease.id)
 
-    def _connection(self) -> dict[str, Any]:
+    def _connection(self: "Broker") -> dict[str, Any]:  # type: ignore[misc]
         """Keep the broker's own port state apart from USB presence; opens nothing."""
         presence = getattr(self.backend, "usb_presence", None)
         if self.backend.name == "mock":
@@ -80,7 +83,7 @@ class BrokerSessionsMixin:
             "usb_presence_meaning": USB_PRESENCE_MEANING,
         }
 
-    def status(self) -> dict[str, Any]:
+    def status(self: "Broker") -> dict[str, Any]:  # type: ignore[misc]
         self._expire()
         store = self._store()
         session = self.session
@@ -143,8 +146,8 @@ class BrokerSessionsMixin:
             ),
         }
 
-    def acquire(
-        self, request: AcquireRequest, *, principal_id: str | None = None
+    def acquire(  # type: ignore[misc]
+        self: "Broker", request: AcquireRequest, *, principal_id: str | None = None
     ) -> dict[str, Any]:
         self._expire()
         if self.closing:
@@ -177,8 +180,8 @@ class BrokerSessionsMixin:
             "owner": request.owner.value,
         }
 
-    def require_owner(
-        self, capability: str | None, owner: str, *, principal_id: str | None = None
+    def require_owner(  # type: ignore[misc]
+        self: "Broker", capability: str | None, owner: str, *, principal_id: str | None = None
     ) -> None:
         session = self._lease(capability)
         if session.owner != owner or (
@@ -186,7 +189,7 @@ class BrokerSessionsMixin:
         ):
             raise BrokerError("authenticated_owner_mismatch")
 
-    def renew(self, request: RenewRequest) -> dict[str, Any]:
+    def renew(self: "Broker", request: RenewRequest) -> dict[str, Any]:  # type: ignore[misc]
         session = self._lease(request.session)
         until = self.clock() + request.lease_seconds
         work = self.work_sessions.get(session.work_session_id or "")
@@ -195,7 +198,7 @@ class BrokerSessionsMixin:
         self.operator_changes.notify()
         return {"renewed": True, "lease_seconds": request.lease_seconds}
 
-    def release(self, request: LeaseRequest) -> dict[str, Any]:
+    def release(self: "Broker", request: LeaseRequest) -> dict[str, Any]:  # type: ignore[misc]
         self._lease(request.session)
         if self._physical_busy():
             raise BrokerError("active_job_cannot_release")
@@ -211,8 +214,8 @@ class BrokerSessionsMixin:
         if "read" not in scopes or required not in scopes:
             raise BrokerError("insufficient_scope")
 
-    def _authorized_work(
-        self,
+    def _authorized_work(  # type: ignore[misc]
+        self: "Broker",
         resume_token: str,
         principal_id: str,
         scopes: frozenset[str],
@@ -243,7 +246,7 @@ class BrokerSessionsMixin:
             raise BrokerError("work_session_not_open")
         return work
 
-    def _public_request(self, request: DeviceWait) -> dict[str, Any]:
+    def _public_request(self: "Broker", request: DeviceWait) -> dict[str, Any]:  # type: ignore[misc]
         lease = self.session
         is_owner = lease is not None and lease.request_id == request.id
         return {
@@ -261,7 +264,7 @@ class BrokerSessionsMixin:
             "active_job": self.active_job if is_owner else None,
         }
 
-    def _public_work(self, work: WorkSession) -> dict[str, Any]:
+    def _public_work(self: "Broker", work: WorkSession) -> dict[str, Any]:  # type: ignore[misc]
         return {
             "session_id": work.id,
             "owner": work.owner,
@@ -272,7 +275,7 @@ class BrokerSessionsMixin:
             "request_id": work.request_id,
         }
 
-    def _work_result(self, work: WorkSession, scopes: frozenset[str]) -> dict[str, Any]:
+    def _work_result(self: "Broker", work: WorkSession, scopes: frozenset[str]) -> dict[str, Any]:  # type: ignore[misc]
         public = self._public_work(work)
         public["work_session_id"] = public.pop("session_id")
         request = self.device_requests.get(work.request_id or "")
@@ -298,8 +301,8 @@ class BrokerSessionsMixin:
             "lease": lease_result,
         }
 
-    def create_work_session(
-        self,
+    def create_work_session(  # type: ignore[misc]
+        self: "Broker",
         request: CreateWorkSessionRequest,
         *,
         principal_id: str,
@@ -330,8 +333,8 @@ class BrokerSessionsMixin:
         self.work_sessions[work.id] = work
         return {**self._work_result(work, scopes), "resume_token": work.resume_token}
 
-    def resume_work_session(
-        self,
+    def resume_work_session(  # type: ignore[misc]
+        self: "Broker",
         request: ResumeWorkSessionRequest,
         *,
         principal_id: str,
@@ -342,8 +345,8 @@ class BrokerSessionsMixin:
         )
         return self._work_result(work, scopes)
 
-    def request_device(
-        self,
+    def request_device(  # type: ignore[misc]
+        self: "Broker",
         request: RequestDeviceRequest,
         *,
         principal_id: str,
@@ -390,8 +393,8 @@ class BrokerSessionsMixin:
         self.maintenance_tick()
         return self._work_result(work, scopes)
 
-    def cancel_device_request(
-        self,
+    def cancel_device_request(  # type: ignore[misc]
+        self: "Broker",
         request: CancelDeviceRequest,
         *,
         principal_id: str,
@@ -413,8 +416,8 @@ class BrokerSessionsMixin:
         self.maintenance_tick()
         return {**self._work_result(work, scopes), "cancelled": True}
 
-    def close_work_session(
-        self,
+    def close_work_session(  # type: ignore[misc]
+        self: "Broker",
         request: CloseWorkSessionRequest,
         *,
         principal_id: str,
@@ -437,10 +440,10 @@ class BrokerSessionsMixin:
         self.maintenance_tick()
         return {**self._work_result(work, scopes), "closed": True}
 
-    def _queue_revision(self) -> str:
+    def _queue_revision(self: "Broker") -> str:  # type: ignore[misc]
         return digest_plan({"broker_epoch": self.epoch, "sequence": self._queue_sequence})
 
-    def operator_snapshot(self) -> dict[str, Any]:
+    def operator_snapshot(self: "Broker") -> dict[str, Any]:  # type: ignore[misc]
         """Local operator view only. Public identifiers, never either capability."""
         self.maintenance_tick()
         store = self._store()
@@ -489,7 +492,7 @@ class BrokerSessionsMixin:
             "uncertainty": uncertainty(self),
         }
 
-    def operator_cancel_wait(self, request_id: str) -> dict[str, Any]:
+    def operator_cancel_wait(self: "Broker", request_id: str) -> dict[str, Any]:  # type: ignore[misc]
         self.maintenance_tick()
         waiting = self.device_requests.get(request_id)
         if waiting is None:
@@ -500,16 +503,16 @@ class BrokerSessionsMixin:
         self.maintenance_tick()
         return {"cancelled": True, "request_id": request_id}
 
-    def operator_stop_job(
-        self, job_id: str, plan_hash: str, broker_epoch: str, principal_id: str
+    def operator_stop_job(  # type: ignore[misc]
+        self: "Broker", job_id: str, plan_hash: str, broker_epoch: str, principal_id: str
     ) -> dict[str, Any]:
         """Local operator stop of another client's lease job; never a flash write."""
         from . import operator_stop  # operator_stop.py imports this module
 
         return operator_stop.stop_job(self, job_id, plan_hash, broker_epoch, principal_id)
 
-    def operator_reorder_wait(
-        self,
+    def operator_reorder_wait(  # type: ignore[misc]
+        self: "Broker",
         request_id: str,
         position: int,
         *,
@@ -534,7 +537,7 @@ class BrokerSessionsMixin:
         self.operator_changes.notify()
         return {"reordered": True, "request_id": request_id, "position": position}
 
-    def operator_release_idle(self, lease_id: str) -> dict[str, Any]:
+    def operator_release_idle(self: "Broker", lease_id: str) -> dict[str, Any]:  # type: ignore[misc]
         self.maintenance_tick()
         if self.session is None or self.session.id != lease_id:
             raise BrokerError("lease_not_found")
@@ -544,4 +547,3 @@ class BrokerSessionsMixin:
         self._end_ownership("released", "operator_released_idle")
         self.maintenance_tick()
         return {"released": True, "lease_id": lease_id}
-

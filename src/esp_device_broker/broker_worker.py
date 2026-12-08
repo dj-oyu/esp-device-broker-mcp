@@ -2,7 +2,7 @@
 
 from datetime import UTC, datetime
 from functools import partial
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .backend import BackendResult, DeviceDisconnected, DeviceOperationFailure
 from .broker_types import (
@@ -26,9 +26,12 @@ from .models import (
 from .offload_io import IOMemo, complete, offload
 from .source_snapshot import SourceError
 
+if TYPE_CHECKING:
+    from .broker import Broker
+
 
 class BrokerWorkerMixin:
-    async def _prefetch_flash_binding(self, job_id: str) -> IOMemo | None:
+    async def _prefetch_flash_binding(self: "Broker", job_id: str) -> IOMemo | None:  # type: ignore[misc]
         store = self._store()
         binding = self._flash_bindings.get(job_id)
         row = store.job(job_id) if binding is not None else None
@@ -40,15 +43,15 @@ class BrokerWorkerMixin:
             await offload(partial(validate_binding, self, binding, plan), memo)
         return memo
 
-    def _flash_binding_current(
-        self, binding: FlashBinding, plan: dict[str, Any], reads: IOMemo | None
+    def _flash_binding_current(  # type: ignore[misc]
+        self: "Broker", binding: FlashBinding, plan: dict[str, Any], reads: IOMemo | None
     ) -> bool:
         if reads is None:
             return validate_binding(self, binding, plan)
         done, valid = complete(partial(validate_binding, self, binding, plan), reads)
         return done and valid is True
 
-    async def _work(self) -> None:
+    async def _work(self: "Broker") -> None:  # type: ignore[misc]
         """The single device worker: ``admit`` → the kind's executor → ``finish``.
 
         Only the queue read, the flash-binding prefetch and the executor await.
@@ -98,7 +101,7 @@ class BrokerWorkerMixin:
                 self.queue.task_done()
 
     @sync_section
-    def admit(self, job_id: str, binding_reads: IOMemo | None) -> AdmittedJob | None:
+    def admit(self: "Broker", job_id: str, binding_reads: IOMemo | None) -> AdmittedJob | None:  # type: ignore[misc]
         """Admission: every check, then the ``running`` transition, in one loop step.
 
         Returns None when the job is skipped or was given a terminal reason here.
@@ -214,21 +217,21 @@ class BrokerWorkerMixin:
             capture_principal=capture_principal,
         )
 
-    def _on_stage(self, run: AdmittedJob, name: str) -> None:
+    def _on_stage(self: "Broker", run: AdmittedJob, name: str) -> None:  # type: ignore[misc]
         run.store.set_stage(run.job_id, name)
         self.logs.append(Event.STAGE, stage=name)
 
-    def _running_authorized(self, run: AdmittedJob) -> bool:
+    def _running_authorized(self: "Broker", run: AdmittedJob) -> bool:  # type: ignore[misc]
         """The RUNNING checkpoint: non-flash executors and their commits."""
         return self.authority.allows(Checkpoint.RUNNING, Gate.admitted(run))
 
-    def _flash_live(self, run: AdmittedJob, committing: bool = False) -> bool:
+    def _flash_live(self: "Broker", run: AdmittedJob, committing: bool = False) -> bool:  # type: ignore[misc]
         """FLASH_IO between device side effects; FLASH_COMMIT inside the final commit."""
         checkpoint = Checkpoint.FLASH_COMMIT if committing else Checkpoint.FLASH_IO
         return self.authority.allows(checkpoint, Gate.admitted(run))
 
     @sync_section
-    def _accept_result(self, run: AdmittedJob, result: str | BackendResult) -> None:
+    def _accept_result(self: "Broker", run: AdmittedJob, result: str | BackendResult) -> None:  # type: ignore[misc]
         """Validate the executor's result and retain private output, or raise."""
         job_id, plan, lease = run.job_id, run.plan, run.lease
         capture_principal = run.capture_principal
@@ -300,8 +303,8 @@ class BrokerWorkerMixin:
                 )
 
     @sync_section
-    def finish(
-        self,
+    def finish(  # type: ignore[misc]
+        self: "Broker",
         run: AdmittedJob,
         result: str | BackendResult,
         failure: Exception | None,
@@ -318,7 +321,7 @@ class BrokerWorkerMixin:
             self._finish_success(run, result)
 
     @sync_section
-    def _finish_failure(self, run: AdmittedJob, failure: Exception) -> None:
+    def _finish_failure(self: "Broker", run: AdmittedJob, failure: Exception) -> None:  # type: ignore[misc]
         job_id, plan = run.job_id, run.plan
         if isinstance(failure, (FlashFailure, FlashAdmissionError)):
             self._record_failure(
@@ -372,7 +375,7 @@ class BrokerWorkerMixin:
             self._cancel_queued("recovery_review_required")
 
     @sync_section
-    def _finish_success(self, run: AdmittedJob, result: str | BackendResult) -> None:
+    def _finish_success(self: "Broker", run: AdmittedJob, result: str | BackendResult) -> None:  # type: ignore[misc]
         job_id, plan = run.job_id, run.plan
         try:
             completed = result.code if isinstance(result, BackendResult) else result
@@ -393,7 +396,7 @@ class BrokerWorkerMixin:
                 self._cancel_queued("recovery_review_required")
 
     @sync_section
-    def _close_admitted(self, run: AdmittedJob) -> None:
+    def _close_admitted(self: "Broker", run: AdmittedJob) -> None:  # type: ignore[misc]
         """Cleanup after every admitted job, on any outcome (also on cancellation)."""
         self._record_flash_outcome(run.job_id, run.plan)
         if run.plan.get("test") in _CATALOG_INVALIDATING_TESTS:
@@ -427,4 +430,3 @@ class BrokerWorkerMixin:
                 # Failure to retain closure evidence never grants recovery.
                 pass
         self._expire()
-

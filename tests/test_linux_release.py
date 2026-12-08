@@ -30,7 +30,7 @@ class LinuxReleaseTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.folder = Path(self.temporary.name)
-        self.exe = self.folder / "cardputer"
+        self.exe = self.folder / "esp-broker"
         self.version = release_windows.release_version("refs/heads/test")
         self.ref = f"refs/tags/v{release_windows.tag_spelling(self.version)}"
         self.commit = "b" * 40
@@ -61,12 +61,12 @@ class LinuxReleaseTests(unittest.TestCase):
 
     def test_allowlisted_archive_and_metadata(self):
         archive = self.archive()
-        self.assertEqual(archive.name, f"cardputer-v{self.version}-linux-x64.tar.gz")
+        self.assertEqual(archive.name, f"esp-broker-v{self.version}-linux-x64.tar.gz")
         with tarfile.open(archive) as handle:
             names = handle.getnames()
             modes = {info.name: info.mode for info in handle.getmembers()}
         self.assertEqual(sorted(names), sorted(MEMBERS))
-        self.assertEqual(modes["cardputer"], 0o755)
+        self.assertEqual(modes["esp-broker"], 0o755)
         manifest = verify_archive(archive, self.ref, self.commit)
         self.assertEqual(manifest["platform"], "linux-x64")
         self.assertEqual(manifest["python_version"], "3.14.3")
@@ -91,13 +91,13 @@ class LinuxReleaseTests(unittest.TestCase):
 
     def test_modified_executable_is_rejected(self):
         archive = self.archive()
-        self.rewrite(archive, "cardputer", fake_elf() + b"x")
+        self.rewrite(archive, "esp-broker", fake_elf() + b"x")
         with self.assertRaises(ValueError):
             verify_archive(archive, self.ref, self.commit)
 
     def test_extra_or_traversal_member_is_rejected(self):
         archive = self.archive()
-        for name in ("extra.txt", "../cardputer"):
+        for name in ("extra.txt", "../esp-broker"):
             members = release_linux.read_tar(archive)
             buffer = io.BytesIO()
             with tarfile.open(fileobj=buffer, mode="w:gz") as handle:

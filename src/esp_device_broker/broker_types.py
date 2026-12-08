@@ -127,4 +127,3 @@ class RetainedDeviceObservation:
 def digest_plan(payload: dict[str, Any]) -> str:
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
     return hashlib.sha256(canonical).hexdigest()
-

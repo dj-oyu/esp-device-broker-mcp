@@ -3,7 +3,7 @@
 import base64
 import math
 import secrets
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .app_models import AppCommandRequest, AppEventsRequest
 from .broker_types import (
@@ -25,23 +25,26 @@ from .models import (
 )
 from .store import Store
 
+if TYPE_CHECKING:
+    from .broker import Broker
+
 
 class BrokerArtifactsMixin:
-    def _prune_captures(self) -> None:
+    def _prune_captures(self: "Broker") -> None:  # type: ignore[misc]
         now = self.clock()
         for job_id, retained in tuple(self.captures.items()):
             if now >= retained.deadline:
                 del self.captures[job_id]
                 self.operator_changes.notify()
 
-    def _prune_device_observations(self) -> None:
+    def _prune_device_observations(self: "Broker") -> None:  # type: ignore[misc]
         now = self.clock()
         for job_id, retained in tuple(self.device_observations.items()):
             if not math.isfinite(now) or now >= retained.deadline:
                 self.device_observations.pop(job_id, None)
                 self.operator_changes.notify()
 
-    def _device_observation(self, job_id: str) -> RetainedDeviceObservation:
+    def _device_observation(self: "Broker", job_id: str) -> RetainedDeviceObservation:  # type: ignore[misc]
         self._store()
         self._prune_device_observations()
         retained = self.device_observations.get(job_id)
@@ -75,7 +78,7 @@ class BrokerArtifactsMixin:
             raise BrokerError("device_logs_not_available")
         return retained
 
-    def _open_job_log(self, job_id: str, principal_id: str, kind: str) -> JobLog | None:
+    def _open_job_log(self: "Broker", job_id: str, principal_id: str, kind: str) -> JobLog | None:  # type: ignore[misc]
         """Open one job's durable log; prune never removes queued/running jobs."""
         if not principal_id:
             self._job_log_failures.add(job_id)
@@ -124,8 +127,8 @@ class BrokerArtifactsMixin:
             return tiers
         return tiers
 
-    def _open_device_job_log(
-        self, job_id: str, principal_id: str | None, test: str
+    def _open_device_job_log(  # type: ignore[misc]
+        self: "Broker", job_id: str, principal_id: str | None, test: str
     ) -> tuple[JobLog | None, DeviceLogTap | None]:
         """Unconditionally record what the serial reader receives for a device job.
 
@@ -144,8 +147,8 @@ class BrokerArtifactsMixin:
         self.backend.device_log = tap
         return job_log, tap
 
-    def _close_job_logs(
-        self, job_id: str, job_log: JobLog | None, tap: DeviceLogTap | None
+    def _close_job_logs(  # type: ignore[misc]
+        self: "Broker", job_id: str, job_log: JobLog | None, tap: DeviceLogTap | None
     ) -> None:
         try:
             if hasattr(self.backend, "device_log"):
@@ -157,7 +160,7 @@ class BrokerArtifactsMixin:
             pass
         self._close_durable_logs(job_id, job_log)
 
-    def close_module_job_logs(self, job_id: str) -> None:
+    def close_module_job_logs(self: "Broker", job_id: str) -> None:  # type: ignore[misc]
         """Close a registered-project build/source job's durable logs.
 
         Unlike ``_close_job_logs`` this leaves ``backend.device_log`` alone: such a
@@ -165,7 +168,7 @@ class BrokerArtifactsMixin:
         """
         self._close_durable_logs(job_id, None)
 
-    def _close_durable_logs(self, job_id: str, job_log: JobLog | None) -> None:
+    def _close_durable_logs(self: "Broker", job_id: str, job_log: JobLog | None) -> None:  # type: ignore[misc]
         try:
             durable_logs = [job_log] + [
                 getattr(module.logs.get(job_id), "durable", None)
@@ -194,7 +197,7 @@ class BrokerArtifactsMixin:
             # Logging is never allowed to change the job outcome.
             pass
 
-    def _record_flash_outcome(self, job_id: str, plan: dict[str, Any]) -> None:
+    def _record_flash_outcome(self: "Broker", job_id: str, plan: dict[str, Any]) -> None:  # type: ignore[misc]
         """Persist the structured outcome of every flash/backup/restore the worker ran.
 
         Runs after the terminal transition and before the job's logs close; it
@@ -211,7 +214,7 @@ class BrokerArtifactsMixin:
         except Exception:
             pass
 
-    def _durable_device_logs(self, job_id: str, principal_id: str) -> dict[str, Any]:
+    def _durable_device_logs(self: "Broker", job_id: str, principal_id: str) -> dict[str, Any]:  # type: ignore[misc]
         """Owner-only persisted device text for any terminal job state."""
         job = None if self.closing else self._store().job(job_id)
         if (
@@ -229,7 +232,7 @@ class BrokerArtifactsMixin:
             raise BrokerError("device_logs_not_available")
         return {**report, "state": job["state"], "result": job["result"]}
 
-    def read_device_logs(self, job_id: str, principal_id: str) -> dict[str, Any]:
+    def read_device_logs(self: "Broker", job_id: str, principal_id: str) -> dict[str, Any]:  # type: ignore[misc]
         """Read only the requesting principal's own device log for a finished job.
 
         A retained RAM report (succeeded observe/restart) is returned as before;
@@ -248,7 +251,7 @@ class BrokerArtifactsMixin:
             **retained.observation.payload(),
         }
 
-    def operator_device_observation_metadata(self, job_id: str) -> dict[str, Any] | None:
+    def operator_device_observation_metadata(self: "Broker", job_id: str) -> dict[str, Any] | None:  # type: ignore[misc]
         """No console text enters the timeline, durable history or public event cache."""
         try:
             retained = self._device_observation(job_id)
@@ -262,7 +265,7 @@ class BrokerArtifactsMixin:
             "metadata": retained.observation.metadata(),
         }
 
-    def _durable_capture(self, job_id: str, principal_id: str) -> CapturedImage:
+    def _durable_capture(self: "Broker", job_id: str, principal_id: str) -> CapturedImage:  # type: ignore[misc]
         """The persisted copy of a succeeded capture, with the RAM read's checks."""
         job = self._store().job(job_id)
         plan = self._store().plan(job["plan_hash"]) if job is not None else None
@@ -295,7 +298,7 @@ class BrokerArtifactsMixin:
             raise BrokerError("capture_not_available")
         return image
 
-    def read_capture(self, job_id: str, principal_id: str) -> CapturedImage:
+    def read_capture(self: "Broker", job_id: str, principal_id: str) -> CapturedImage:  # type: ignore[misc]
         """Read completed pixels after per-request authentication.
 
         The five-minute RAM copy is served while retained; afterwards (expiry,
@@ -331,7 +334,7 @@ class BrokerArtifactsMixin:
             raise BrokerError("capture_not_available")
         return retained.image
 
-    def _operator_capture(self, job_id: str) -> RetainedCapture:
+    def _operator_capture(self: "Broker", job_id: str) -> RetainedCapture:  # type: ignore[misc]
         self._store()
         self._prune_captures()
         retained = self.captures.get(job_id)
@@ -340,7 +343,7 @@ class BrokerArtifactsMixin:
             raise BrokerError("capture_not_available")
         return retained
 
-    def _delivery_revision(self, job_id: str, retained: RetainedCapture) -> str:
+    def _delivery_revision(self: "Broker", job_id: str, retained: RetainedCapture) -> str:  # type: ignore[misc]
         return digest_plan(
             {
                 "broker_epoch": self.epoch,
@@ -353,7 +356,7 @@ class BrokerArtifactsMixin:
             }
         )
 
-    def _image_summary(self, job_id: str, retained: RetainedCapture) -> dict[str, Any]:
+    def _image_summary(self: "Broker", job_id: str, retained: RetainedCapture) -> dict[str, Any]:  # type: ignore[misc]
         return {
             "job_id": job_id,
             "sha256": retained.image.sha256,
@@ -365,7 +368,7 @@ class BrokerArtifactsMixin:
             "policy_allowed": False,
         }
 
-    def operator_images(self) -> dict[str, Any]:
+    def operator_images(self: "Broker") -> dict[str, Any]:  # type: ignore[misc]
         self._store()
         self._prune_captures()
         if self.closing:
@@ -377,7 +380,7 @@ class BrokerArtifactsMixin:
                 images.append(self._image_summary(job_id, retained))
         return {"broker_epoch": self.epoch, "images": images}
 
-    def operator_saved_image_summary(self, job_id: str) -> dict[str, Any] | None:
+    def operator_saved_image_summary(self: "Broker", job_id: str) -> dict[str, Any] | None:  # type: ignore[misc]
         """Summary of a succeeded job's saved capture for the local GUI, or None.
 
         Metadata only: no pixels, origin or storage path. Saved copies do not
@@ -412,7 +415,7 @@ class BrokerArtifactsMixin:
             "policy_allowed": False,
         }
 
-    def _operator_saved_image(self, job_id: str) -> dict[str, Any]:
+    def _operator_saved_image(self: "Broker", job_id: str) -> dict[str, Any]:  # type: ignore[misc]
         summary = self.operator_saved_image_summary(job_id)
         if summary is None:
             raise BrokerError("capture_not_available")
@@ -439,7 +442,7 @@ class BrokerArtifactsMixin:
             ),
         }
 
-    def operator_image(self, job_id: str) -> dict[str, Any]:
+    def operator_image(self: "Broker", job_id: str) -> dict[str, Any]:  # type: ignore[misc]
         """The RAM capture while retained, else the job's saved copy (e.g. after restart)."""
         self._store()
         self._prune_captures()
@@ -455,18 +458,18 @@ class BrokerArtifactsMixin:
         }
         return result
 
-    def operator_decide_image(
-        self, job_id: str, sha256: str, delivery_revision: str, decision: str
+    def operator_decide_image(  # type: ignore[misc]
+        self: "Broker", job_id: str, sha256: str, delivery_revision: str, decision: str
     ) -> dict[str, Any]:
         raise BrokerError("approval_interface_retired")
 
-    def job(self, job_id: str) -> dict[str, Any]:
+    def job(self: "Broker", job_id: str) -> dict[str, Any]:  # type: ignore[misc]
         job = self._store().job(job_id)
         if job is None:
             raise BrokerError("job_not_found")
         return job
 
-    def app_command(self, request: AppCommandRequest) -> dict[str, Any]:
+    def app_command(self: "Broker", request: AppCommandRequest) -> dict[str, Any]:  # type: ignore[misc]
         lease = self._lease(request.session)
         run = self.app_sessions.jobs.get(request.job_id)
         job = self._store().job(request.job_id)
@@ -498,7 +501,9 @@ class BrokerArtifactsMixin:
         except ValueError as exc:
             raise BrokerError(str(exc)) from None
 
-    def read_app_events(self, request: AppEventsRequest, principal_id: str) -> dict[str, Any]:
+    def read_app_events(  # type: ignore[misc]
+        self: "Broker", request: AppEventsRequest, principal_id: str
+    ) -> dict[str, Any]:
         """RAM events while retained; after expiry/eviction/restart the durable copy."""
         run = self.app_sessions.jobs.get(request.job_id)
         if self.closing:
@@ -518,7 +523,9 @@ class BrokerArtifactsMixin:
                 return result
         return result
 
-    def _durable_app_events(self, request: AppEventsRequest, principal_id: str) -> dict[str, Any]:
+    def _durable_app_events(  # type: ignore[misc]
+        self: "Broker", request: AppEventsRequest, principal_id: str
+    ) -> dict[str, Any]:
         """Owner-only persisted app session events/logs for a terminal job."""
         job = self._store().job(request.job_id)
         plan = self._store().plan(job["plan_hash"]) if job is not None else None
@@ -542,6 +549,5 @@ class BrokerArtifactsMixin:
             raise BrokerError("app_events_not_available")
         return {**result, "state": job["state"], "result": job["result"]}
 
-    def read_logs(self, request: LogRequest) -> dict[str, Any]:
+    def read_logs(self: "Broker", request: LogRequest) -> dict[str, Any]:  # type: ignore[misc]
         return self.logs.read(request)
-

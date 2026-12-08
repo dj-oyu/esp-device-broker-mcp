@@ -19,7 +19,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import IO, Any
 
-from cardputer_mcp.windows_process import (
+from esp_device_broker.windows_process import (
     _HANDLE,
     _SIZE_T,
     NativeWindowsAPI,

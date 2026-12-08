@@ -42,8 +42,8 @@ def main():
                 raise RuntimeError("new_native_type_diagnostics")
         finally:
             subprocess.run(["git", "worktree", "remove", "--force", str(checkout)], check=True)
-    sources = sorted(Path("src/cardputer_mcp").glob("flash*.py"))
-    sources += [Path("src/cardputer_mcp/firmware_flash.py"), Path("src/cardputer_mcp/build_artifacts.py")]
+    sources = sorted(Path("src/esp_device_broker").glob("flash*.py"))
+    sources += [Path("src/esp_device_broker/firmware_flash.py"), Path("src/esp_device_broker/build_artifacts.py")]
     subprocess.run([sys.executable, "-m", "mypy", "--follow-imports=silent", *map(str, sources)], check=True)
     subprocess.run([sys.executable, "-m", "mypy", "--platform", "linux", "src"], check=True)
 

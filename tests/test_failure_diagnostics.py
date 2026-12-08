@@ -9,7 +9,13 @@ from test_serial_backend import backend, config
 from esp_device_broker.backend import DeviceDisconnected, DeviceOperationFailure
 from esp_device_broker.broker import Broker
 from esp_device_broker.config import Settings
-from esp_device_broker.models import AcquireRequest, ExecuteRequest, LogRequest, Origin, PrepareRequest
+from esp_device_broker.models import (
+    AcquireRequest,
+    ExecuteRequest,
+    LogRequest,
+    Origin,
+    PrepareRequest,
+)
 from esp_device_broker.models import TestName as Action
 from esp_device_broker.store import Store
 

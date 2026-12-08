@@ -1010,9 +1010,7 @@ class FirmwareFlash:
         except Exception as failure:
             if tx_written and tx_id is not None and wal_ctx is not None:
                 err_code = (
-                    failure.code
-                    if isinstance(failure, FlashFailure)
-                    else type(failure).__name__
+                    failure.code if isinstance(failure, FlashFailure) else type(failure).__name__
                 )
                 fail_phase = "boot_failed" if "boot" in err_code else "readback_failed"
                 try:

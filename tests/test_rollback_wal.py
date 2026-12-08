@@ -230,9 +230,7 @@ def test_inv6_downloader_transactions_isolated_by_target_chip_and_project(tmp_pa
     c6_state = store.rollback_state(
         "ch340_downloader", target_chip="esp32c6", project_id="p4-c6-wifi"
     )
-    s3_state = store.rollback_state(
-        "ch340_downloader", target_chip="esp32s3", project_id="s3-demo"
-    )
+    s3_state = store.rollback_state("ch340_downloader", target_chip="esp32s3", project_id="s3-demo")
     assert c6_state["device_flash_state"] == "dirty"
     assert c6_state["rollback"]["lkg_id"] == "lkg-c6"
     assert s3_state["device_flash_state"] == "clean"

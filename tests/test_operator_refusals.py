@@ -68,6 +68,3 @@ def test_sync_http_denial_uses_status_without_parsing_body(monkeypatch, status, 
     with pytest.raises(OperatorClientError, match="authentication failed"):
         client.state()
     assert len(requests) == 2  # One explicit read each; no retry.
-
-
-

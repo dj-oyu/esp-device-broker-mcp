@@ -16,7 +16,11 @@ from test_registry_http import registry_service as registry_service
 
 from esp_device_broker import build_variant
 from esp_device_broker import firmware_build as module
-from esp_device_broker.build_locations import BuildLocationError, build_location, claim_build_directory
+from esp_device_broker.build_locations import (
+    BuildLocationError,
+    build_location,
+    claim_build_directory,
+)
 from esp_device_broker.config import BuildProject, SourceRepository
 from esp_device_broker.firmware_build import FirmwareBuild, FixedDiagnosticFailure
 from esp_device_broker.flash_binding import prepare_binding, validate_binding

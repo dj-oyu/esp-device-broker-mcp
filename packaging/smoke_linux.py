@@ -68,7 +68,7 @@ def event_text(output: str) -> str:
 
 def smoke(archive: Path, ref: str, commit: str) -> None:
     manifest = verify_archive(archive, ref, commit)
-    with tempfile.TemporaryDirectory(prefix="cardputer-linux-smoke-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="esp-broker-linux-smoke-") as temporary:
         folder = Path(temporary)
         bundle = folder / "bundle"
         bundle.mkdir()
@@ -77,7 +77,7 @@ def smoke(archive: Path, ref: str, commit: str) -> None:
             target = bundle / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
-        exe = bundle / "cardputer"
+        exe = bundle / "esp-broker"
         exe.chmod(0o755)
         # No source tree or Python on PATH: clients are executable processes.
         env = {key: value for key, value in os.environ.items() if key in {"TMPDIR", "LANG"}}
@@ -85,9 +85,6 @@ def smoke(archive: Path, ref: str, commit: str) -> None:
         env["XDG_STATE_HOME"] = str(folder / "xdg")
         assert "serve" in invoke(exe, ["--help"], folder, env)
         assert invoke(exe, ["--version"], folder, env).strip() == manifest["version"]
-        assert "launch-console" in invoke(
-            exe, ["-m", "cardputer_mcp.tunnel", "--help"], folder, env
-        )
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))
             port = listener.getsockname()[1]
@@ -97,14 +94,12 @@ def smoke(archive: Path, ref: str, commit: str) -> None:
             f"state_dir = {json.dumps(str(folder / 'state'))}\n",
             encoding="utf-8",
         )
-        # The frozen gateway and web UI import their stacks, then refuse a TOML
-        # without their table; neither listens nor starts Tailscale here.
-        if event_text(refuses(exe, "gateway", config, folder, env)) != "gateway_config_missing\n":
-            raise RuntimeError("packaged_gateway_check_failed")
+        # The frozen web UI imports its stack, then refuses a TOML without
+        # [webui]; it never listens or starts Tailscale here.
         if event_text(refuses(exe, "webui", config, folder, env)) != "webui_config_missing\n":
             raise RuntimeError("packaged_webui_check_failed")
-        env["CARDPUTER_LOCAL_TOKEN"] = secrets.token_hex(32)
-        env["CARDPUTER_REMOTE_TOKEN"] = secrets.token_hex(32)
+        env["BROKER_LOCAL_TOKEN"] = secrets.token_hex(32)
+        env["BROKER_REMOTE_TOKEN"] = secrets.token_hex(32)
         process = subprocess.Popen(
             [str(exe), "--auth-source", "environment", "serve", "--config", str(config)],
             cwd=folder,
@@ -141,7 +136,7 @@ def smoke(archive: Path, ref: str, commit: str) -> None:
             serialized = json.dumps(status) + json.dumps(logs)
             assert all(
                 env[key] not in serialized
-                for key in ("CARDPUTER_LOCAL_TOKEN", "CARDPUTER_REMOTE_TOKEN")
+                for key in ("BROKER_LOCAL_TOKEN", "BROKER_REMOTE_TOKEN")
             )
         finally:
             try:
@@ -151,7 +146,7 @@ def smoke(archive: Path, ref: str, commit: str) -> None:
         with socket.socket() as check:
             assert check.connect_ex(("127.0.0.1", port)) != 0
     print(
-        "PASS: archive allowlist/hashes/version; executable help/version/Tunnel dispatch; mock HTTP"
+        "PASS: archive allowlist/hashes/version; executable help/version/webui; mock HTTP"
     )
 
 

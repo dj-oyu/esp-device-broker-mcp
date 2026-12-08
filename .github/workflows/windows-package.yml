@@ -66,7 +66,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build one console executable
         run: |
-          .venv/Scripts/python.exe -m PyInstaller --clean --noconfirm --workpath build/pyinstaller packaging/cardputer.spec
+          .venv/Scripts/python.exe -m PyInstaller --clean --noconfirm --workpath build/pyinstaller packaging/esp_broker.spec
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Create allowlisted ZIP
         run: |
@@ -97,7 +97,7 @@ jobs:
           }
           # The runner image disables archive scanning, so also scan the ZIP's
           # extracted contents instead of relying on that preference.
-          $archive = Get-ChildItem $dist -Filter 'cardputer-v*-windows-x64.zip'
+          $archive = Get-ChildItem $dist -Filter 'esp-broker-v*-windows-x64.zip'
           if (@($archive).Count -ne 1) { throw 'Expected exactly one distribution ZIP' }
           $unpacked = Join-Path $env:RUNNER_TEMP 'scan-zip-contents'
           Expand-Archive -Path $archive.FullName -DestinationPath $unpacked -Force
@@ -119,7 +119,7 @@ jobs:
           Write-Host 'Microsoft Defender: no threats found in shipped artifacts or ZIP contents'
       - name: Test extracted executable with authenticated mock HTTP
         run: |
-          $archive = Get-ChildItem dist/cardputer-v*-windows-x64.zip
+          $archive = Get-ChildItem dist/esp-broker-v*-windows-x64.zip
           if (@($archive).Count -ne 1) { throw 'Expected exactly one distribution ZIP' }
           .venv/Scripts/python.exe packaging/smoke_windows.py --archive $archive.FullName --ref $env:SOURCE_REF --commit $env:SOURCE_SHA
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -130,20 +130,20 @@ jobs:
       - name: Save verified distribution
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: cardputer-windows-x64-${{ github.run_id }}
+          name: esp-broker-windows-x64-${{ github.run_id }}
           path: |
             dist/esp-broker.exe
-            dist/cardputer-v*-windows-x64.zip
-            dist/cardputer-v*-windows-x64.zip.sha256
+            dist/esp-broker-v*-windows-x64.zip
+            dist/esp-broker-v*-windows-x64.zip.sha256
           if-no-files-found: error
           retention-days: 30
       - name: Save build diagnostics
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: cardputer-build-diagnostics-${{ github.run_id }}
+          name: esp-broker-build-diagnostics-${{ github.run_id }}
           path: |
-            build/pyinstaller/cardputer/warn-cardputer.txt
-            build/pyinstaller/cardputer/xref-cardputer.html
+            build/pyinstaller/esp_broker/warn-esp_broker.txt
+            build/pyinstaller/esp_broker/xref-esp_broker.html
           if-no-files-found: ignore
           retention-days: 7

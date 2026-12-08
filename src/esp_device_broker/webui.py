@@ -10,7 +10,6 @@ import logging
 import secrets
 from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Any
-from urllib.parse import urlparse
 
 import httpx2
 from pydantic import ValidationError
@@ -87,9 +86,7 @@ class BrokerReader:
 
     async def post(self, path: str, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         try:
-            response = await self._http.post(
-                self._base + path, headers=self._headers(), json=body
-            )
+            response = await self._http.post(self._base + path, headers=self._headers(), json=body)
         except httpx2.HTTPError:
             return 502, {"ok": False, "error": "broker_unavailable"}
         if response.status_code in (401, 403):
@@ -112,14 +109,20 @@ class BrokerReader:
     async def events(
         self,
     ) -> tuple[int, AsyncIterator[bytes] | dict[str, Any], Callable[[], Awaitable[None]]]:
-        req = self._http.build_request("GET", self._base + "/operator/events", headers=self._headers())
+        req = self._http.build_request(
+            "GET", self._base + "/operator/events", headers=self._headers()
+        )
         try:
             response = await self._http.send(req, stream=True)
         except httpx2.HTTPError:
             return 502, {"ok": False, "error": "broker_unavailable"}, _nothing
         if response.status_code != 200:
             await response.aclose()
-            err = "broker_key_rejected" if response.status_code in (401, 403) else "broker_unavailable"
+            err = (
+                "broker_key_rejected"
+                if response.status_code in (401, 403)
+                else "broker_unavailable"
+            )
             return 502, {"ok": False, "error": err}, _nothing
         return 200, response.aiter_bytes(), response.aclose
 
@@ -159,7 +162,9 @@ class _Guard:
             await self.app(scope, receive, send_with_headers)
         finally:
             route = path if path in ROUTES else "other"
-            logger.info("webui_access %s %s %s", scope.get("method", "?"), route, status_holder["status"])
+            logger.info(
+                "webui_access %s %s %s", scope.get("method", "?"), route, status_holder["status"]
+            )
 
 
 class WebUI:
@@ -174,7 +179,12 @@ class WebUI:
         self.broker = broker
         self._withheld = tuple(value.encode() for value in withheld if value)
         self._csrf = secrets.token_urlsafe(24)
-        self._allowed_hosts = {f"127.0.0.1:{settings.port}", "127.0.0.1", f"localhost:{settings.port}", "localhost"}
+        self._allowed_hosts = {
+            f"127.0.0.1:{settings.port}",
+            "127.0.0.1",
+            f"localhost:{settings.port}",
+            "localhost",
+        }
 
     def _leaks(self, data: bytes) -> bool:
         return any(value in data for value in self._withheld)
@@ -218,7 +228,9 @@ class WebUI:
             parsed = BuildLogRequest.model_validate_json(body)
         except (ValidationError, ValueError):
             return JSONResponse({"error": "invalid_request"}, 400)
-        status, payload = await self.broker.post("/operator/job-logs", parsed.model_dump(mode="json"))
+        status, payload = await self.broker.post(
+            "/operator/job-logs", parsed.model_dump(mode="json")
+        )
         return self._reply(payload, status)
 
     async def events(self, _request: Request) -> Response:

@@ -119,7 +119,6 @@ def device_lock_path(backend: str = "mock", device_key: str | None = None) -> Pa
     return directory / f"{backend}-device.lockfile"
 
 
-
 class Broker(
     BrokerDeferredMixin,
     BrokerSessionsMixin,
@@ -544,4 +543,3 @@ class Broker(
 
     def _expire(self) -> None:
         self.maintenance_tick()
-

@@ -65,14 +65,14 @@ def frozen_build_api_smoke(url: str, cwd: Path, env: dict[str, str]) -> None:
 import asyncio
 import json
 import os
-from cardputer_mcp.client import call, connect
+from esp_device_broker.client import call, connect
 
 phase = 10
 
 async def probe():
     global phase
-    async with connect(os.environ['CARDPUTER_SMOKE_URL'],
-                       os.environ['CARDPUTER_REMOTE_TOKEN']) as client:
+    async with connect(os.environ['BROKER_SMOKE_URL'],
+                       os.environ['BROKER_REMOTE_TOKEN']) as client:
         phase = 11
         catalog = await client.list_tools()
         names = {tool.name for tool in catalog.tools}
@@ -109,7 +109,7 @@ except Exception:
     raise SystemExit(phase)
 """
     child_env = dict(env)
-    child_env["CARDPUTER_SMOKE_URL"] = url
+    child_env["BROKER_SMOKE_URL"] = url
     try:
         completed = subprocess.run(
             [str(client_python), "-c", script], cwd=cwd, env=child_env,
@@ -127,9 +127,9 @@ except Exception:
     print("PASS: extracted EXE authenticated catalog/build/log API boundaries; no build executed")
 
 def frozen_registry_smoke(exe: Path, url: str, folder: Path, env: dict) -> None:
-    from cardputer_mcp.key_registry import KeyRegistry
-    from cardputer_mcp.models import Origin
-    from cardputer_mcp.registry_defaults import prepare_default_key_directory
+    from esp_device_broker.key_registry import KeyRegistry
+    from esp_device_broker.models import Origin
+    from esp_device_broker.registry_defaults import prepare_default_key_directory
 
     path = Path(env["LOCALAPPDATA"]) / "DeviceBroker" / "keys.sqlite3"
     prepare_default_key_directory(path)
@@ -137,7 +137,7 @@ def frozen_registry_smoke(exe: Path, url: str, folder: Path, env: dict) -> None:
     key_env = dict(env)
     try:
         issued = registry.issue("synthetic packaged reader", Origin.REMOTE)
-        key_env["CARDPUTER_CLIENT_KEY"] = issued.token
+        key_env["MCP_AUTH_TOKEN"] = issued.token
         arguments = ["--url", url, "--auth-source", "key-environment", "status"]
         assert json.loads(invoke(exe, arguments, folder, key_env))["ok"] is True
         registry.revoke(issued.metadata.key_id)
@@ -155,24 +155,20 @@ def frozen_registry_smoke(exe: Path, url: str, folder: Path, env: dict) -> None:
 
 def smoke(archive: Path, ref: str, commit: str) -> None:
     manifest = verify_archive(archive, ref, commit)
-    with tempfile.TemporaryDirectory(prefix="cardputer-exe-smoke-") as temporary, \
-         tempfile.TemporaryDirectory(prefix="cardputer-registry-smoke-",
+    with tempfile.TemporaryDirectory(prefix="esp-broker-exe-smoke-") as temporary, \
+         tempfile.TemporaryDirectory(prefix="esp-broker-registry-smoke-",
                                      dir=os.environ["LOCALAPPDATA"]) as private_state:
         folder = Path(temporary)
         bundle = folder / "bundle"
         with zipfile.ZipFile(archive) as handle:
             # verify_archive has already required an exact, safe member set.
             handle.extractall(bundle)
-        exe = bundle / "cardputer.exe"
+        exe = bundle / "esp-broker.exe"
         # Python and source files are absent from this cwd; clients are EXE processes.
         env = {key: value for key, value in os.environ.items()
                if key.upper() in {"SYSTEMROOT", "WINDIR", "SYSTEMDRIVE", "TEMP", "TMP", "COMSPEC"}}
         assert "serve" in invoke(exe, ["--help"], folder, env)
         assert invoke(exe, ["--version"], folder, env).strip() == manifest["version"]
-        # Cover the fixed re-exec route without starting a native Tunnel client.
-        assert "launch-console" in invoke(
-            exe, ["-m", "cardputer_mcp.tunnel", "--help"], folder, env
-        )
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))
             port = listener.getsockname()[1]
@@ -182,15 +178,7 @@ def smoke(archive: Path, ref: str, commit: str) -> None:
             f'state_dir = {json.dumps(str(folder / "state"))}\n',
             encoding="utf-8",
         )
-        # The frozen gateway imports its OAuth/JOSE stack, then refuses a TOML
-        # without [gateway]; it never listens or starts Tailscale here.
-        gateway = subprocess.run(
-            [str(exe), "gateway", "--config", str(config)], cwd=folder, env=env,
-            capture_output=True, text=True, timeout=45, check=False,
-        )
-        if gateway.returncode != 1 or event_text(gateway.stdout) != "gateway_config_missing\n":
-            raise RuntimeError("packaged_gateway_check_failed")
-        # Likewise the frozen web UI imports its app and assets, then refuses a
+        # The frozen web UI imports its app and assets, then refuses a
         # TOML without [webui]; it never reads a key, listens or starts Tailscale.
         webui = subprocess.run(
             [str(exe), "webui", "--config", str(config)], cwd=folder, env=env,
@@ -199,8 +187,8 @@ def smoke(archive: Path, ref: str, commit: str) -> None:
         if webui.returncode != 1 or event_text(webui.stdout) != "webui_config_missing\n":
             raise RuntimeError("packaged_webui_check_failed")
         env["LOCALAPPDATA"] = private_state
-        env["CARDPUTER_LOCAL_TOKEN"] = secrets.token_hex(32)
-        env["CARDPUTER_REMOTE_TOKEN"] = secrets.token_hex(32)
+        env["BROKER_LOCAL_TOKEN"] = secrets.token_hex(32)
+        env["BROKER_REMOTE_TOKEN"] = secrets.token_hex(32)
         process = subprocess.Popen(
             [str(exe), "--auth-source", "environment", "serve",
              "--config", str(config)], cwd=folder, env=env,
@@ -251,7 +239,7 @@ def smoke(archive: Path, ref: str, commit: str) -> None:
                 raise AssertionError("packaged_broker_accepted_anonymous_client")
             serialized = json.dumps(status) + json.dumps(logs)
             assert all(env[key] not in serialized for key in
-                       ("CARDPUTER_LOCAL_TOKEN", "CARDPUTER_REMOTE_TOKEN"))
+                       ("BROKER_LOCAL_TOKEN", "BROKER_REMOTE_TOKEN"))
         finally:
             try:
                 stop_owned(process)
@@ -259,7 +247,7 @@ def smoke(archive: Path, ref: str, commit: str) -> None:
                 env.clear()
         with socket.socket() as check:
             assert check.connect_ex(("127.0.0.1", port)) != 0
-    print("PASS: ZIP allowlist/hashes/version; EXE help/version/Tunnel dispatch; authenticated mock HTTP")
+    print("PASS: ZIP allowlist/hashes/version; EXE help/version/webui; authenticated mock HTTP")
 
 
 if __name__ == "__main__":

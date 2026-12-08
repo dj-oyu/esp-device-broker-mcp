@@ -1,12 +1,12 @@
 # Windows x64 distribution
 
 The `Windows executable and ZIP` Actions workflow builds one console executable,
-`cardputer.exe`. Python is included; a Python installation is not needed to run
+`esp-broker.exe`. Python is included; a Python installation is not needed to run
 it. The console is required for CLI output and the MCP stdio adapter. `gui` opens
 the existing native operator window and connects to a separately running broker.
 
 Download the verified distribution artifact from a successful workflow run and
-extract `cardputer-v<version>-windows-x64.zip` into a writable application folder.
+extract `esp-broker-v<version>-windows-x64.zip` into a writable application folder.
 The ZIP contains the executable, this guide, LICENSE, NOTICE, a mock-only example,
 `build-runtime.json`, `manifest.json` and `SHA256SUMS.txt`. The outer ZIP checksum
 is saved alongside it. The manifest records the exact source commit/ref and
@@ -19,16 +19,16 @@ pushing a `v*` tag runs the `Release` workflow, which calls it and publishes the
 ZIP together with the Linux tarball.
 
 ```powershell
-.\cardputer.exe --help
-.\cardputer.exe --version
-.\cardputer.exe serve --config .\examples\mock-safe.toml
+.\esp-broker.exe --help
+.\esp-broker.exe --version
+.\esp-broker.exe serve --config .\examples\mock-safe.toml
 ```
 
 In another console in the same folder, read the mock broker:
 
 ```powershell
-.\cardputer.exe status
-.\cardputer.exe logs
+.\esp-broker.exe status
+.\esp-broker.exe logs
 ```
 
 This example binds to loopback with the synthetic mock backend. Stop its owned
@@ -61,12 +61,12 @@ running work remains recorded as diagnostic history. History alone does not bloc
 a new explicitly requested job; current resource uncertainty still blocks. Preserve
 the existing state directory.
 The existing PowerShell source launchers still target the source checkout's venv;
-use `cardputer.exe` directly for this distribution.
+use `esp-broker.exe` directly for this distribution.
 
 ## Maintainer build and validation
 
 The workflow runs on `windows-2022` x64 with Python 3.13.16 and uv 0.12.19.
-The spec refuses a dirty tracked source tree and writes `cardputer.exe.build.json`
+The spec refuses a dirty tracked source tree and writes `esp-broker.exe.build.json`
 after the build. The archiver requires that receipt beside the EXE; it cannot
 create provenance by inspecting its own Python version or re-label another build.
 Application dependencies use the checked-in `uv.lock` with `--frozen --no-dev`.
@@ -84,7 +84,7 @@ builds of their recorded ref/commit and do not claim to be tagged releases.
 
 The runner tests packaging rules, builds with PyInstaller, verifies the exact ZIP
 member allowlist/checksums, and runs the extracted EXE from a separate temporary cwd.
-It checks CLI help/version, fixed Tunnel supervisor dispatch, an authenticated
+It checks CLI help/version, an authenticated
 mock broker/client HTTP round-trip, shared log reads and anonymous denial. Only
 temporary dummy credentials are used; no device, real Tunnel or ESP-IDF is accessed.
 The verified EXE/ZIP/checksum artifact is retained for 30 days. Build diagnostics
@@ -119,7 +119,7 @@ claim that native Windows rendering has been accepted.
 
 Authenticated broker startup automatically reads `%LOCALAPPDATA%\DeviceBroker\keys.sqlite3`
 (Unix: `$XDG_STATE_HOME/DeviceBroker/keys.sqlite3`, otherwise
-`~/.local/state/DeviceBroker/keys.sqlite3`). `cardputer.exe keys` uses the same default.
+`~/.local/state/DeviceBroker/keys.sqlite3`). `esp-broker.exe keys` uses the same default.
 It does not depend on cwd or an executable version directory. No registry flag,
 Downloads helper, credential regeneration or broker restart is needed for committed
 key additions/revocations. Existing GUI local tokens, stdio's explicit private

@@ -54,7 +54,9 @@ async def test_terminal_boot_failure_retains_owned_redacted_evidence(
     broker.firmware_flash.driver_factory = lambda *args: rom
     owner_key = service.keys["second"]
     console = []
-    monkeypatch.setattr("esp_device_broker.build_logs.console_line", lambda *args: console.append(args))
+    monkeypatch.setattr(
+        "esp_device_broker.build_logs.console_line", lambda *args: console.append(args)
+    )
     monkeypatch.setenv("SYNTHETIC_TEST_SECRET", "ENV_SECRET_WITHOUT_LABEL")
     async with connect(service.url, owner_key.token) as owner:
         lease = await call(

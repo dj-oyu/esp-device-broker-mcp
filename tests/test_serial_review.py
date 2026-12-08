@@ -10,7 +10,13 @@ import pytest
 
 from esp_device_broker.broker import Broker
 from esp_device_broker.config import SerialSettings, Settings
-from esp_device_broker.models import AcquireRequest, ExecuteRequest, LogRequest, Origin, PrepareRequest
+from esp_device_broker.models import (
+    AcquireRequest,
+    ExecuteRequest,
+    LogRequest,
+    Origin,
+    PrepareRequest,
+)
 from esp_device_broker.models import TestName as DeviceTest
 from esp_device_broker.ports import DeviceSelector, PortInfo
 from esp_device_broker.serial_backend import Reader, SerialBackend, SerialFailure

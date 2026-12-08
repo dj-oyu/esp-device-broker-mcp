@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PAYLOAD = (
-    "cardputer.exe",
+    "esp-broker.exe",
     "LICENSE",
     "NOTICE",
     "WINDOWS-DISTRIBUTION.md",
@@ -122,14 +122,14 @@ def release_version(ref: str, root: Path = ROOT) -> str:
         raise ValueError("tag_does_not_match_project_version")
     # These wire/display versions are currently explicit application constants.
     for path, pattern in (
-        ("src/cardputer_mcp/server.py", r'version="([^"]+)"'),
-        ("src/cardputer_mcp/mcp_diagnostics.py", r'GUI_CODE_VERSION = "([^"]+)"'),
+        ("src/esp_device_broker/server.py", r'version="([^"]+)"'),
+        ("src/esp_device_broker/mcp_diagnostics.py", r'GUI_CODE_VERSION = "([^"]+)"'),
     ):
         match = re.search(pattern, (root / path).read_text("utf-8"))
         if match is None or match[1] != version:
             raise ValueError("application_version_mismatch")
     locked = tomllib.loads((root / "uv.lock").read_text("utf-8"))
-    project = next(p for p in locked["package"] if p["name"] == "cardputer-device-mcp")
+    project = next(p for p in locked["package"] if p["name"] == "esp-device-broker-mcp")
     if project["version"] != version:
         raise ValueError("locked_project_version_mismatch")
     return version
@@ -152,11 +152,11 @@ def create_archive(exe: Path, output: Path, ref: str, commit: str, root: Path = 
     if re.fullmatch(r"[a-f0-9]{40}", commit) is None:
         raise ValueError("expected_full_source_commit_sha")
     payload = {
-        name: (exe if name == "cardputer.exe" else root / name).read_bytes() for name in PAYLOAD
+        name: (exe if name == "esp-broker.exe" else root / name).read_bytes() for name in PAYLOAD
     }
-    check_pe(payload["cardputer.exe"])
+    check_pe(payload["esp-broker.exe"])
     runtime_bytes = Path(str(exe) + ".build.json").read_bytes()
-    runtime = verify_build_runtime(runtime_bytes, payload["cardputer.exe"], commit, root)
+    runtime = verify_build_runtime(runtime_bytes, payload["esp-broker.exe"], commit, root)
     payload["build-runtime.json"] = runtime_bytes
     manifest = {
         "schema_version": 1,
@@ -178,7 +178,7 @@ def create_archive(exe: Path, output: Path, ref: str, commit: str, root: Path = 
         f"{digest(data)}  {name}\n" for name, data in sorted(payload.items())
     ).encode()
     output.mkdir(parents=True, exist_ok=True)
-    archive = output / f"cardputer-v{version}-windows-x64.zip"
+    archive = output / f"esp-broker-v{version}-windows-x64.zip"
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as handle:
         for name, data in payload.items():
             info = zipfile.ZipInfo(name, date_time=(2020, 1, 1, 0, 0, 0))
@@ -197,7 +197,7 @@ def verify_archive(archive: Path, ref: str, commit: str, root: Path = ROOT) -> d
         if sorted(handle.namelist()) != sorted(MEMBERS) or handle.testzip() is not None:
             raise ValueError("unexpected_or_corrupt_zip_members")
         payload = {name: handle.read(name) for name in MEMBERS}
-    check_pe(payload["cardputer.exe"])
+    check_pe(payload["esp-broker.exe"])
     manifest = json.loads(payload["manifest.json"])
     if (
         manifest["version"] != version
@@ -214,7 +214,7 @@ def verify_archive(archive: Path, ref: str, commit: str, root: Path = ROOT) -> d
     if any(digest(payload[name]) != manifest["files"][name] for name in PAYLOAD):
         raise ValueError("archive_payload_hash_mismatch")
     runtime = verify_build_runtime(
-        payload["build-runtime.json"], payload["cardputer.exe"], commit, root
+        payload["build-runtime.json"], payload["esp-broker.exe"], commit, root
     )
     if (
         manifest["python_version"] != runtime["python_version"]

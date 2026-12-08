@@ -16,7 +16,13 @@ from test_flash_lifecycle import FakeDriver
 from esp_device_broker.broker import Broker, BrokerError
 from esp_device_broker.config import Settings
 from esp_device_broker.flash_models import FlashDevice
-from esp_device_broker.models import AcquireRequest, ExecuteRequest, Origin, PrepareRequest, TestName
+from esp_device_broker.models import (
+    AcquireRequest,
+    ExecuteRequest,
+    Origin,
+    PrepareRequest,
+    TestName,
+)
 from esp_device_broker.plan_approval import PlanApprovals
 
 

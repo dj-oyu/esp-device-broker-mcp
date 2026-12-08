@@ -113,8 +113,7 @@ def test_adds_key_line_when_missing(env_path: Path, original: bytes, expected: b
     prepare_env_write(env_path).commit(NEW)
     separator = expected if original and not original.endswith(b"\n") else b""
     assert (
-        env_path.read_bytes()
-        == original + separator + b"MCP_AUTH_TOKEN=" + NEW.encode() + expected
+        env_path.read_bytes() == original + separator + b"MCP_AUTH_TOKEN=" + NEW.encode() + expected
     )
     assert environment.load_client_environment(env_path).token == NEW
 

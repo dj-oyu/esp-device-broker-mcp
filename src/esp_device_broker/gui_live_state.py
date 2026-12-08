@@ -10,12 +10,9 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Literal
+from typing import Any, Literal
 
 from .gui_timeline import MAX_CARDS, MAX_RETENTION_IDENTITIES, TimelineCard, TimelineSnapshot
-
-if TYPE_CHECKING:
-    from .gui import QueueSnapshot
 
 CONNECTING = "Connecting to live updates."
 LIVE = "Live updates connected."
@@ -51,7 +48,7 @@ class LiveState:
     connection: Literal["connecting", "live", "disconnected", "closed"] = "disconnected"
     generation: int = 0
     cursor: dict[str, Any] | None = None
-    snapshot: QueueSnapshot | None = None
+    snapshot: Any = None
     timeline: TimelineSnapshot | None = None
     selected_job_id: str = ""
     message: str = DISCONNECTED

@@ -9,7 +9,13 @@ from test_source_history_retention import HistoryFixture
 
 from esp_device_broker.broker import Broker, BrokerError, digest_plan
 from esp_device_broker.config import Settings
-from esp_device_broker.models import AcquireRequest, ExecuteRequest, LeaseRequest, Origin, RenewRequest
+from esp_device_broker.models import (
+    AcquireRequest,
+    ExecuteRequest,
+    LeaseRequest,
+    Origin,
+    RenewRequest,
+)
 from esp_device_broker.source_payloads import _reclaim
 from esp_device_broker.source_resources import resource_report
 from esp_device_broker.source_retention import retention_evidence

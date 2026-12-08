@@ -7,9 +7,9 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from cardputer_mcp.config import BuildProject, RegisteredBuildTool, Settings, SourceRepository
-from cardputer_mcp.firmware_build import FirmwareBuild, hash_file
-from cardputer_mcp.source_snapshot import SourceSnapshots
+from esp_device_broker.config import BuildProject, RegisteredBuildTool, Settings, SourceRepository
+from esp_device_broker.firmware_build import FirmwareBuild, hash_file
+from esp_device_broker.source_snapshot import SourceSnapshots
 
 COMMIT = "7cc64ea900b073b874b6bb502765978dee52b195"
 

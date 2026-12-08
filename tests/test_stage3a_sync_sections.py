@@ -13,7 +13,6 @@ from pathlib import Path
 
 import pytest
 
-import esp_device_broker.broker as broker_module
 import esp_device_broker.broker_worker as broker_worker_module
 import esp_device_broker.job_kinds as job_kinds
 from esp_device_broker.broker import Broker

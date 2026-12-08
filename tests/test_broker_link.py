@@ -133,7 +133,9 @@ def outcomes(url: object) -> tuple[tuple[str, object], ...]:
     return tuple(results)
 
 
-def _expected_without_tunnel(entry: tuple[tuple[str, object], ...]) -> tuple[tuple[str, object], ...]:
+def _expected_without_tunnel(
+    entry: tuple[tuple[str, object], ...],
+) -> tuple[tuple[str, object], ...]:
     return (entry[0], entry[2], entry[3], entry[4])
 
 

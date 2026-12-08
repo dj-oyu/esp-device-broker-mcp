@@ -119,9 +119,7 @@ class MultiDeviceLeaseManager:
     def __init__(self) -> None:
         self._devices: dict[str, LeaseManager] = {}
 
-    def register_device(
-        self, device_id: str, physically_busy: Callable[[], bool]
-    ) -> LeaseManager:
+    def register_device(self, device_id: str, physically_busy: Callable[[], bool]) -> LeaseManager:
         if device_id in self._devices:
             raise ValueError(f"device_already_registered:{device_id}")
         manager = LeaseManager(physically_busy)

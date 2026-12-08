@@ -15,12 +15,12 @@ import release_windows as common  # noqa: E402
 ROOT = common.ROOT
 REQUIREMENTS = "packaging/requirements-linux-build.txt"
 PAYLOAD = (
-    "cardputer",
+    "esp-broker",
     "LICENSE",
     "NOTICE",
     "LINUX-DISTRIBUTION.md",
-    "start-cardputer.sh",
-    "start-cardputer-stack.sh",
+    "start-broker.sh",
+    "start-broker-stack.sh",
     "examples/mock-safe.toml",
 )
 MEMBERS = (*PAYLOAD, "build-runtime.json", "manifest.json", "SHA256SUMS.txt")
@@ -50,7 +50,7 @@ def check_elf(data: bytes) -> None:
 
 
 def archive_name(version: str) -> str:
-    return f"cardputer-v{version}-linux-x64.tar.gz"
+    return f"esp-broker-v{version}-linux-x64.tar.gz"
 
 
 def write_tar(path: Path, payload: dict[str, bytes]) -> None:
@@ -64,7 +64,7 @@ def write_tar(path: Path, payload: dict[str, bytes]) -> None:
             info = tarfile.TarInfo(name)
             info.size = len(data)
             info.mtime = 1577836800
-            info.mode = 0o755 if name == "cardputer" else 0o644
+            info.mode = 0o755 if name == "esp-broker" else 0o644
             info.uid = info.gid = 0
             info.uname = info.gname = ""
             handle.addfile(info, io.BytesIO(data))
@@ -89,10 +89,10 @@ def create_archive(exe: Path, output: Path, ref: str, commit: str, root: Path = 
     version = release_version(ref, root)
     if re.fullmatch(r"[a-f0-9]{40}", commit) is None:
         raise ValueError("expected_full_source_commit_sha")
-    payload = {name: (exe if name == "cardputer" else root / name).read_bytes() for name in PAYLOAD}
-    check_elf(payload["cardputer"])
+    payload = {name: (exe if name == "esp-broker" else root / name).read_bytes() for name in PAYLOAD}
+    check_elf(payload["esp-broker"])
     runtime_bytes = Path(str(exe) + ".build.json").read_bytes()
-    runtime = verify_build_runtime(runtime_bytes, payload["cardputer"], commit, root)
+    runtime = verify_build_runtime(runtime_bytes, payload["esp-broker"], commit, root)
     payload["build-runtime.json"] = runtime_bytes
     manifest = {
         "schema_version": 1,
@@ -123,7 +123,7 @@ def create_archive(exe: Path, output: Path, ref: str, commit: str, root: Path = 
 def verify_archive(archive: Path, ref: str, commit: str, root: Path = ROOT) -> dict:
     version = release_version(ref, root)
     payload = read_tar(archive)
-    check_elf(payload["cardputer"])
+    check_elf(payload["esp-broker"])
     manifest = json.loads(payload["manifest.json"])
     if (
         manifest["version"] != version
@@ -139,7 +139,7 @@ def verify_archive(archive: Path, ref: str, commit: str, root: Path = ROOT) -> d
     if any(digest(payload[name]) != manifest["files"][name] for name in PAYLOAD):
         raise ValueError("archive_payload_hash_mismatch")
     runtime = verify_build_runtime(
-        payload["build-runtime.json"], payload["cardputer"], commit, root
+        payload["build-runtime.json"], payload["esp-broker"], commit, root
     )
     if (
         manifest["python_version"] != runtime["python_version"]

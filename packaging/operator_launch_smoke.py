@@ -1,5 +1,5 @@
 """Verify the retired approval relay cannot create a process or device request."""
-from cardputer_mcp.operator_launch_pipe import request_operator_launch
+from esp_device_broker.operator_launch_pipe import request_operator_launch
 
 
 def main() -> None:

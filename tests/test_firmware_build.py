@@ -417,7 +417,11 @@ class FirmwareVerticalTests(unittest.TestCase):
                 import test_source_snapshot as fixture
 
                 from esp_device_broker.config import BuildProject, SourceRepository
-                from esp_device_broker.source_snapshot import SourceSnapshots, file_receipt, tree_hash
+                from esp_device_broker.source_snapshot import (
+                    SourceSnapshots,
+                    file_receipt,
+                    tree_hash,
+                )
 
                 registered = settings.build_projects["cardputer"]
                 settings.build_projects["cardputer"] = BuildProject(

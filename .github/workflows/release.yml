@@ -46,14 +46,14 @@ jobs:
       - name: Download the verified distributions
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          pattern: cardputer-*-x64-${{ github.run_id }}
+          pattern: esp-broker-*-x64-${{ github.run_id }}
           merge-multiple: true
           path: dist
       - name: Check that every file matches its checksum
         run: |
           cd dist
           shopt -s nullglob
-          archives=(cardputer-v*-windows-x64.zip cardputer-v*-linux-x64.tar.gz)
+          archives=(esp-broker-v*-windows-x64.zip esp-broker-v*-linux-x64.tar.gz)
           [ "${#archives[@]}" -eq 2 ] || { echo "Expected one ZIP and one tarball, got: ${archives[*]}"; exit 1; }
           for archive in "${archives[@]}"; do
             tr -d '\015' < "$archive.sha256" | sha256sum -c -
@@ -73,7 +73,7 @@ jobs:
           workflow: real device builds, flashing or hardware behavior.
           NOTES
           gh release create "$TAG" \
-            cardputer-v*-windows-x64.zip cardputer-v*-windows-x64.zip.sha256 \
-            cardputer-v*-linux-x64.tar.gz cardputer-v*-linux-x64.tar.gz.sha256 \
+            esp-broker-v*-windows-x64.zip esp-broker-v*-windows-x64.zip.sha256 \
+            esp-broker-v*-linux-x64.tar.gz esp-broker-v*-linux-x64.tar.gz.sha256 \
             --repo "$GITHUB_REPOSITORY" --verify-tag --title "$TAG" \
             --notes-file ../notes.md --generate-notes "${prerelease[@]}"

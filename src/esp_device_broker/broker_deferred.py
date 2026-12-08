@@ -2,7 +2,7 @@
 
 import secrets
 import time
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 from .broker_types import (
@@ -30,9 +30,12 @@ from .models import (
 )
 from .source_snapshot import SourceError
 
+if TYPE_CHECKING:
+    from .broker import Broker
+
 
 class BrokerDeferredMixin:
-    def _owner_live(self, principal_id: str | None, origin: str | None) -> bool:
+    def _owner_live(self: "Broker", principal_id: str | None, origin: str | None) -> bool:  # type: ignore[misc]
         if self.principal_valid is None or principal_id is None or origin is None:
             return False
         try:
@@ -42,7 +45,7 @@ class BrokerDeferredMixin:
         except Exception:
             return False
 
-    def _parent_state(self, parent_id: str) -> str:
+    def _parent_state(self: "Broker", parent_id: str) -> str:  # type: ignore[misc]
         """pending while the parent may still succeed, succeeded, or broken."""
         job = self._store().job(parent_id)
         if job is not None:
@@ -52,7 +55,7 @@ class BrokerDeferredMixin:
         waiting = self.deferred.get(parent_id)
         return "pending" if waiting is not None and waiting["state"] == "pending" else "broken"
 
-    def _deferred_tick(self) -> None:
+    def _deferred_tick(self: "Broker") -> None:  # type: ignore[misc]
         store = self._store()
         for row in self.deferred.pending():
             plan = store.plan(str(row["plan_hash"]))
@@ -61,7 +64,7 @@ class BrokerDeferredMixin:
             else:
                 self.profile_jobs.promote(row)
 
-    def _advance_device_deferred(self, row: dict[str, Any], plan: dict[str, Any]) -> None:
+    def _advance_device_deferred(self: "Broker", row: dict[str, Any], plan: dict[str, Any]) -> None:  # type: ignore[misc]
         job_id = str(row["job_id"])
         if row["wait_id"]:
             wait = self.device_requests.get(str(row["wait_id"]))
@@ -102,7 +105,7 @@ class BrokerDeferredMixin:
         self._queue_sequence += 1
         self.operator_changes.notify()
 
-    def _grant_job_lease(self, request: DeviceWait) -> None:
+    def _grant_job_lease(self: "Broker", request: DeviceWait) -> None:  # type: ignore[misc]
         """Give the slot to a job its owner requested ahead of time; no capability is returned."""
         store = self._store()
         job_id = str(request.job_id)
@@ -212,7 +215,7 @@ class BrokerDeferredMixin:
         self._deferred_busy.pop(job_id, None)
         self.deferred.finish(job_id, "promoted", None, prepared["plan_hash"])
 
-    def _release_finished_job_lease(self) -> None:
+    def _release_finished_job_lease(self: "Broker") -> None:  # type: ignore[misc]
         """A lease made for one pre-requested job ends with that job (or becomes a hold)."""
         session = self.session
         if session is None or session.job_id is None or self._physical_busy():
@@ -230,8 +233,8 @@ class BrokerDeferredMixin:
                 return  # the ticket tick turns this lease into the reservation
         self._end_ownership("released", "job_complete")
 
-    def prepare_deferred(
-        self, request: PrepareRequest, principal_id: str, origin: str
+    def prepare_deferred(  # type: ignore[misc]
+        self: "Broker", request: PrepareRequest, principal_id: str, origin: str
     ) -> dict[str, Any]:
         """Plan a device job to be requested before the slot or its parent is ready."""
         store = self._store()
@@ -279,8 +282,8 @@ class BrokerDeferredMixin:
         store.put_plan(digest, plan)
         return dict(plan_hash=digest, plan=plan, approval_required=False)
 
-    def execute_deferred(
-        self, request: ExecuteRequest, principal_id: str, origin: str
+    def execute_deferred(  # type: ignore[misc]
+        self: "Broker", request: ExecuteRequest, principal_id: str, origin: str
     ) -> dict[str, Any]:
         """Accept the owner's explicit request now; the job joins the queue when its parent ends."""
         store = self._store()
@@ -333,14 +336,14 @@ class BrokerDeferredMixin:
         assert row is not None
         return {**self.deferred.view(row), "deduplicated": False}
 
-    def cancel_job_only(self, job_id: str, principal_id: str) -> dict[str, Any] | None:
+    def cancel_job_only(self: "Broker", job_id: str, principal_id: str) -> dict[str, Any] | None:  # type: ignore[misc]
         """Cancel a pre-requested job through its own lease (owner identity, no capability)."""
         lease = self.session
         if lease is None or lease.job_id != job_id or self.job_principal(job_id) != principal_id:
             return None
         return self.cancel(CancelRequest(session=lease.capability, job_id=job_id))
 
-    def _release_hold(self, reason: str) -> None:
+    def _release_hold(self: "Broker", reason: str) -> None:  # type: ignore[misc]
         hold = self.hold
         if hold is None:
             return
@@ -355,7 +358,7 @@ class BrokerDeferredMixin:
         self._queue_sequence += 1
         self.operator_changes.notify()
 
-    def _tickets_tick(self, now: float) -> None:
+    def _tickets_tick(self: "Broker", now: float) -> None:  # type: ignore[misc]
         """Decide void/hold for unspent tickets from job state. Synchronous, no awaits."""
         store = self._store()
         wall = time.time()
@@ -423,7 +426,7 @@ class BrokerDeferredMixin:
             self._queue_sequence += 1
             self.operator_changes.notify()
 
-    def job_principal(self, job_id: str) -> str | None:
+    def job_principal(self: "Broker", job_id: str) -> str | None:  # type: ignore[misc]
         """Principal that explicitly requested a job (recorded when it was queued)."""
         row = (
             self._store()
@@ -432,7 +435,7 @@ class BrokerDeferredMixin:
         )
         return str(row[0]) if row is not None else None
 
-    def issue_ticket(self, job_id: str, total_hint: int | None = None) -> str:
+    def issue_ticket(self: "Broker", job_id: str, total_hint: int | None = None) -> str:  # type: ignore[misc]
         """Issue the single continuation ticket of one queued device job."""
         store = self._store()
         job = store.job(job_id)
@@ -459,7 +462,7 @@ class BrokerDeferredMixin:
         except TicketError as exc:
             raise BrokerError(str(exc)) from None
 
-    def deferred_job(self, job_id: str, principal_id: str) -> dict[str, Any] | None:
+    def deferred_job(self: "Broker", job_id: str, principal_id: str) -> dict[str, Any] | None:  # type: ignore[misc]
         """Job-shaped view of a waiting job; only for the principal that requested it."""
         row = self.deferred.get(job_id)
         if row is None or row["principal_id"] != principal_id:
@@ -471,7 +474,7 @@ class BrokerDeferredMixin:
             view["device_queue_position"] = self.waiters.index(row["wait_id"]) + 1
         return view
 
-    def cancel_deferred(self, job_id: str, principal_id: str) -> dict[str, Any] | None:
+    def cancel_deferred(self: "Broker", job_id: str, principal_id: str) -> dict[str, Any] | None:  # type: ignore[misc]
         row = self.deferred.get(job_id)
         if row is None or row["principal_id"] != principal_id or row["state"] != "pending":
             return None
@@ -483,7 +486,7 @@ class BrokerDeferredMixin:
         assert updated is not None
         return self.deferred.view(updated)
 
-    def cancel_ticket(self, ticket_id: str, principal_id: str) -> dict[str, Any]:
+    def cancel_ticket(self: "Broker", ticket_id: str, principal_id: str) -> dict[str, Any]:  # type: ignore[misc]
         row = self.tickets._row(ticket_id)
         if row is None or row["principal_id"] != principal_id:
             raise BrokerError("ticket_invalid")
@@ -498,7 +501,7 @@ class BrokerDeferredMixin:
             self.operator_changes.notify()
         return {"cancelled": True}
 
-    def hold_status(self) -> dict[str, Any]:
+    def hold_status(self: "Broker") -> dict[str, Any]:  # type: ignore[misc]
         """Aggregate only: no ticket, job or principal is disclosed."""
         hold = self.hold
         return {
@@ -506,7 +509,7 @@ class BrokerDeferredMixin:
             "expires_in_seconds": max(0, round(hold.deadline - self.clock(), 3)) if hold else 0,
         }
 
-    def chain_progress(self, job_id: str) -> dict[str, Any] | None:
+    def chain_progress(self: "Broker", job_id: str) -> dict[str, Any] | None:  # type: ignore[misc]
         """Read-only chain progress derived from ticket links; None if not in a chain."""
         before, after, open_ticket = self.tickets.chain_jobs(job_id)
         own = self.tickets.row_for_parent(job_id)
@@ -554,4 +557,3 @@ class BrokerDeferredMixin:
             ),
             "chain_budget_remaining_seconds": round(budget, 1) if budget is not None else None,
         }
-

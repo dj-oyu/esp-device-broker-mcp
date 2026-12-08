@@ -1,18 +1,17 @@
 # Linux x64 distribution
 
 The `Linux executable and tarball` Actions workflow builds one console executable,
-`cardputer`. Python is included; a Python installation is not needed to run it.
+`esp-broker`. Python is included; a Python installation is not needed to run it.
 The tarball is built on Ubuntu 22.04 and links the system C library dynamically,
-so it needs glibc 2.35 or newer. The Linux build has no GUI: the `gui` command and
-the native Tunnel launcher are Windows-only, and Tk is not bundled.
+so it needs glibc 2.35 or newer. The Linux build has no GUI and Tk is not bundled.
 
-Download `cardputer-v<version>-linux-x64.tar.gz` and its `.sha256` from a Release
+Download `esp-broker-v<version>-linux-x64.tar.gz` and its `.sha256` from a Release
 (or a workflow run), verify and extract it into a writable application folder:
 
 ```sh
-sha256sum -c cardputer-v<version>-linux-x64.tar.gz.sha256
-mkdir cardputer && tar -xzf cardputer-v<version>-linux-x64.tar.gz -C cardputer
-cd cardputer
+sha256sum -c esp-broker-v<version>-linux-x64.tar.gz.sha256
+mkdir esp-broker && tar -xzf esp-broker-v<version>-linux-x64.tar.gz -C esp-broker
+cd esp-broker
 sha256sum -c SHA256SUMS.txt
 ```
 
@@ -23,28 +22,28 @@ receipt comes from the actual PyInstaller interpreter and binds the executable,
 source, lock and build-tool inputs. These artifacts are unsigned.
 
 ```sh
-./cardputer --help
-./cardputer --version
-./cardputer serve --config ./examples/mock-safe.toml
+./esp-broker --help
+./esp-broker --version
+./esp-broker serve --config ./examples/mock-safe.toml
 ```
 
 In another terminal in the same folder, read the mock broker:
 
 ```sh
-./cardputer status
-./cardputer logs
+./esp-broker status
+./esp-broker logs
 ```
 
 ## Start scripts
 
-`start-cardputer.sh` starts one authenticated broker and `start-cardputer-stack.sh`
-also starts the Claude gateway and the read-only web UI. They are the Linux
-counterparts of `Start-Cardputer.ps1` and `Start-CardputerStack.ps1` and take the
+`start-broker.sh` starts one authenticated broker and `start-broker-stack.sh`
+also starts the read-only web UI. They are the Linux
+counterparts of `Start-Broker.ps1` and `Start-BrokerStack.ps1` and take the
 same two required inputs, the executable and your private profile:
 
 ```sh
-. ./start-cardputer.sh --exe ./cardputer --profile /path/to/device.local.toml
-. ./start-cardputer-stack.sh --exe ./cardputer --profile /path/to/device.local.toml
+. ./start-broker.sh --exe ./esp-broker --profile /path/to/device.local.toml
+. ./start-broker-stack.sh --exe ./esp-broker --profile /path/to/device.local.toml
 ```
 
 **Source them** (`. ./script`, not `./script`): they create fresh process-only
@@ -53,22 +52,22 @@ clients you start from the same prompt need this shell to hold them. The scripts
 refuse to run any other way. They require bash.
 
 - The broker runs as a background job of that shell and logs to
-  `${XDG_STATE_HOME:-~/.local/state}/cardputer/broker.log` (`--log-dir` changes it);
-  the gateway and web UI log next to it. Closing the terminal ends them.
+  `${XDG_STATE_HOME:-~/.local/state}/esp-broker/broker.log` (`--log-dir` changes it);
+  the web UI log next to it. Closing the terminal ends them.
 - They refuse with `listener_exists` if the broker URL already accepts a connection,
   never read the profile, never stop an existing process and print the `kill`
   command for each process they started. A profile that does not listen on
   `127.0.0.1:8765` needs `--url`.
 - Startup does not open USB. `--enable-serial` is passed by default and only
   permits the serial backend; `--no-serial` leaves it out.
-- The helpers get no `CARDPUTER_*` or `OPENAI_*` variables and read only the key
+- The helpers get no `BROKER_*` or `OPENAI_*` variables and read only the key
   files named in the profile.
 
 When finished, stop what you started and clear the tokens:
 
 ```sh
-kill "$CARDPUTER_BROKER_PID"
-unset CARDPUTER_LOCAL_TOKEN CARDPUTER_REMOTE_TOKEN
+kill "$BROKER_PID"
+unset BROKER_LOCAL_TOKEN BROKER_REMOTE_TOKEN
 ```
 
 The mock example (`serve --config ./examples/mock-safe.toml`) binds to loopback with the synthetic mock backend. Stop its owned

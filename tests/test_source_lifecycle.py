@@ -114,7 +114,9 @@ class SourceLifecycleTests(CacheFixture, unittest.TestCase):
         """One resident payload slot and a small receipt budget."""
         stack = contextlib.ExitStack()
         self.addCleanup(stack.close)
-        stack.enter_context(patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=1))
+        stack.enter_context(
+            patch.dict("esp_device_broker.source_snapshot.LIMITS", cache_snapshots=1)
+        )
         for module in ("source_snapshot", "source_payloads"):
             stack.enter_context(
                 patch(f"esp_device_broker.{module}.EVIDENCE_SNAPSHOTS", evidence_snapshots)
@@ -362,7 +364,9 @@ class SourceLifecycleTests(CacheFixture, unittest.TestCase):
         receipt = first["source_receipt"]
         value = self.snapshots.resolve("fixture", receipt, "owner")[1]
         raw = self.payload(first).parent.joinpath("receipt.json").read_bytes()
-        with patch("esp_device_broker.source_payloads.shutil.rmtree", side_effect=OSError("synthetic")):
+        with patch(
+            "esp_device_broker.source_payloads.shutil.rmtree", side_effect=OSError("synthetic")
+        ):
             with self.assertRaisesRegex(SourceError, "source_cleanup_unconfirmed"):
                 _reclaim(self.snapshots, self.plan(2), receipt, value, lambda: True)
         self.assertTrue(self.snapshots.uncertain)

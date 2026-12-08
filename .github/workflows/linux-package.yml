@@ -60,31 +60,31 @@ jobs:
           uv pip check --python .venv/bin/python
       - name: Build one console executable
         run: |
-          .venv/bin/python -m PyInstaller --clean --noconfirm --workpath build/pyinstaller packaging/cardputer_linux.spec
+          .venv/bin/python -m PyInstaller --clean --noconfirm --workpath build/pyinstaller packaging/esp_broker_linux.spec
       - name: Create allowlisted tarball
         run: |
-          python packaging/release_linux.py --exe dist/cardputer --ref "$SOURCE_REF" --commit "$SOURCE_SHA"
+          python packaging/release_linux.py --exe dist/esp-broker --ref "$SOURCE_REF" --commit "$SOURCE_SHA"
       - name: Test extracted executable with authenticated mock HTTP
         run: |
-          archive=(dist/cardputer-v*-linux-x64.tar.gz)
+          archive=(dist/esp-broker-v*-linux-x64.tar.gz)
           [ "${#archive[@]}" -eq 1 ] || { echo 'Expected exactly one distribution tarball'; exit 1; }
           python packaging/smoke_linux.py --archive "${archive[0]}" --ref "$SOURCE_REF" --commit "$SOURCE_SHA"
       - name: Save verified distribution
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: cardputer-linux-x64-${{ github.run_id }}
+          name: esp-broker-linux-x64-${{ github.run_id }}
           path: |
-            dist/cardputer-v*-linux-x64.tar.gz
-            dist/cardputer-v*-linux-x64.tar.gz.sha256
+            dist/esp-broker-v*-linux-x64.tar.gz
+            dist/esp-broker-v*-linux-x64.tar.gz.sha256
           if-no-files-found: error
           retention-days: 30
       - name: Save build diagnostics
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: cardputer-linux-build-diagnostics-${{ github.run_id }}
+          name: esp-broker-linux-build-diagnostics-${{ github.run_id }}
           path: |
-            build/pyinstaller/cardputer_linux/warn-cardputer_linux.txt
-            build/pyinstaller/cardputer_linux/xref-cardputer_linux.html
+            build/pyinstaller/esp_broker_linux/warn-esp_broker_linux.txt
+            build/pyinstaller/esp_broker_linux/xref-esp_broker_linux.html
           if-no-files-found: ignore
           retention-days: 7
