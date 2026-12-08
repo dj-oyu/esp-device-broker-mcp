@@ -77,13 +77,8 @@ async def env(tmp_path, request):
             selector={"vid": 1, "pid": 2, "serial_number": "synthetic"},
             flash_bytes=flash_bytes,
             project_id="fixture",
-            python_tool={
-                "executable": tmp_path / "python.exe",
-                "sha256": "a" * 64,
-                "version": "Python 3.13.16",
-            },
+            python_tool={"executable": tmp_path / "python.exe"},
             esptool_directory=tmp_path / "tools",
-            esptool_sha256="b" * 64,
             backup_directory=tmp_path / "backups",
             original_elf_sha256=elf_hash,
         )
@@ -233,7 +228,6 @@ async def env(tmp_path, request):
         assert broker.job("flash-one")["state"] == "succeeded"
         selected = store.firmware_current("fixture")["receipt"]
         policy = UnattendedFlash(
-            enabled=True,
             principal_id="alice",
             device_id="fixture",
             project_id="fixture",
@@ -362,7 +356,7 @@ async def test_queued_authorization_is_rechecked_before_device_writes(env, chang
     env.execute(prepared)
     before = env.driver.writes
     if change == "registration":
-        env.configure(esptool_sha256="c" * 64)
+        env.configure(original_elf_sha256="c" * 64)
     elif change == "project":
         project = env.broker.settings.build_projects["fixture"]
         env.broker.settings = env.broker.settings.model_copy(
@@ -400,7 +394,7 @@ async def test_revocation_in_last_auth_callback_cannot_start_device(env):
         calls += 1
         # Worker's final callback after full policy provenance validation.
         if calls == 2:
-            env.configure(esptool_sha256="c" * 64)
+            env.configure(original_elf_sha256="c" * 64)
         return True
 
     env.broker.principal_valid = current
@@ -418,7 +412,7 @@ async def test_failed_or_late_revoked_flash_preserves_lkg_and_current_guards(env
     if late_revoke:
 
         def commit(plan, result, live):
-            env.configure(esptool_sha256="c" * 64)
+            env.configure(original_elf_sha256="c" * 64)
             return original(plan, result, live)
 
         env.broker.firmware_flash.commit_success = commit
@@ -493,7 +487,7 @@ async def test_second_atomic_commit_guard_rechecks_registration_and_rolls_back(e
             nonlocal calls
             calls += 1
             if calls == 2:
-                env.configure(esptool_sha256="c" * 64)
+                env.configure(original_elf_sha256="c" * 64)
             return guard()
 
         return original(job_id, result, promotion, guarded, *args)

@@ -28,13 +28,8 @@ class FlashBrokerTests(unittest.IsolatedAsyncioTestCase):
             selector={"vid": 1, "pid": 2, "serial_number": "synthetic"},
             flash_bytes=2097152,
             project_id="fixture",
-            python_tool={
-                "executable": self.root / "python.exe",
-                "sha256": "a" * 64,
-                "version": "Python 3.13.16",
-            },
+            python_tool={"executable": self.root / "python.exe"},
             esptool_directory=self.root / "tools",
-            esptool_sha256="b" * 64,
             backup_directory=self.root / "backup",
         )
         self.broker = Broker(

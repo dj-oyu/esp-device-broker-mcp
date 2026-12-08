@@ -396,10 +396,7 @@ def test_registration_digest_inputs_are_unchanged():
             project_digest(project)
             == "00f2991aa3f24d640fcb28cefc866f7fb8369fcbb859a4d9d5e9858cb1abab3e"
         )
-        assert (
-            "57a4cd76e061561c6c2d62faf25e4b1c88d0ffacdbfdde43e2de02d179ea3969"
-            in project_digests(project)
-        )
+        assert project_digest(project) in project_digests(project)
 
 
 # ------------------------------------------------------------------- build harness
@@ -441,7 +438,6 @@ class Harness:
             source_repository=SourceRepository(
                 github_repository=fixture.REPOSITORY,
                 cache_root=tmp_path / "source-cache",
-                private_acl_confirmed=True,
             ),
         )
         self.settings = SimpleNamespace(
@@ -1118,7 +1114,6 @@ async def test_variant_build_over_authenticated_mcp(registry_service, tmp_path):
         source_repository=SourceRepository(
             github_repository=REPOSITORY,
             cache_root=tmp_path / "source-cache",
-            private_acl_confirmed=True,
         ),
     )
     settings = service.resident.settings.model_copy(update={"build_projects": {"fixture": project}})

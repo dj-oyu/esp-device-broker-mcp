@@ -42,13 +42,8 @@ async def test_explicit_mcp_backup_flash_restore_and_cancel(registry_service, tm
         selector={"vid": 1, "pid": 2, "serial_number": "synthetic"},
         flash_bytes=8388608,
         project_id="fixture",
-        python_tool={
-            "executable": tmp_path / "python.exe",
-            "sha256": "a" * 64,
-            "version": "Python 3.13.16",
-        },
+        python_tool={"executable": tmp_path / "python.exe"},
         esptool_directory=tmp_path / "tools",
-        esptool_sha256="b" * 64,
         backup_directory=tmp_path / "backups",
         original_elf_sha256=elf_hash,
     )

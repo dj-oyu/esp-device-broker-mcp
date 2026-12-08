@@ -388,29 +388,13 @@ class FirmwareBuild:
                 or not executable.is_file()
             ):
                 raise ValueError("registered_tool_not_verified")
-            if tool.version is not None:
-                if (
-                    name == "node"
-                    and re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tool.version) is None
-                ):
-                    raise ValueError("registered_node_version_required")
-                if name == "git" and not tool.version.startswith("git version "):
-                    raise ValueError("registered_git_version_required")
             result[name] = RegisteredToolState(tool, hash_file(executable))
         return result
 
     @staticmethod
     def _tool_notices(registered_tools: dict[str, Any]) -> list[dict[str, str]]:
-        return [
-            dict(
-                code="registered_tool_changed",
-                tool=name,
-                registered_sha256=state.tool.sha256,
-                observed_sha256=state.sha256,
-            )
-            for name, state in registered_tools.items()
-            if state.tool.sha256 is not None and state.sha256 != state.tool.sha256
-        ]
+        del registered_tools
+        return []
 
     def _project(
         self, project_id: str | None, principal: str, source_receipt: str | None = None
@@ -501,7 +485,6 @@ class FirmwareBuild:
                         name: dict(
                             path=str(state.tool.executable.resolve(strict=True)).casefold(),
                             sha256=state.sha256,
-                            version=state.tool.version,
                         )
                         for name, state in registered_tools.items()
                     },
@@ -831,22 +814,7 @@ class FirmwareBuild:
             observed = version[0]
             search_directories.append(str(tool.executable.parent))
             registered_versions[name] = dict(version=observed, sha256=state.sha256)
-            # Updated in place: the registered path decides what runs, so a newer
-            # version or binary is reported, not refused.
-            drift = [
-                *(
-                    [f"registered {tool.version}"]
-                    if tool.version is not None and observed != tool.version
-                    else []
-                ),
-                *(
-                    ["SHA-256 differs from registration"]
-                    if tool.sha256 is not None and state.sha256 != tool.sha256
-                    else []
-                ),
-            ]
-            note = "; ".join(drift) if drift else "as registered"
-            logs.append(f"-- Registered {name} version: {observed} ({note})")
+            logs.append(f"-- Registered {name} version: {observed}")
         if search_directories:
             # Never merge SYSTEM_PATH or ambient PATH. Only hash-verified local
             # registrations supplement the trusted IDF export environment.

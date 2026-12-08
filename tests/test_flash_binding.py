@@ -53,7 +53,7 @@ async def test_authentication_callback_cannot_change_registered_target(env, phas
         env.execute(prepared)
 
     def changed(*args):
-        env.configure(esptool_sha256="c" * 64)
+        env.configure(original_elf_sha256="c" * 64)
         return True
 
     env.broker.principal_valid = changed

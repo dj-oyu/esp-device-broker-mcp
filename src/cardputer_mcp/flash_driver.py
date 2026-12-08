@@ -161,21 +161,9 @@ class GuardedObservationPort:
 
 
 def registered_flash_tool_drift(registration: Any) -> list[str]:
-    """Registered flash tools whose bytes changed at the registered path.
-
-    The registration fixes the paths; an in-place update (a newer esptool or Python
-    at the same place) is reported, not refused. Firmware bytes stay hash-checked.
-    """
-    drift = []
-    python = registration.python_tool
-    if python.sha256 is not None and hash_file(python.executable) != python.sha256:
-        drift.append("python")
-    if (
-        registration.esptool_sha256 is not None
-        and esptool_fingerprint(registration.esptool_directory) != registration.esptool_sha256
-    ):
-        drift.append("esptool")
-    return drift
+    """Tool hashes are no longer pinned in configuration; returns an empty list."""
+    del registration
+    return []
 
 
 class NativeFlashDriver:
@@ -272,7 +260,7 @@ class NativeFlashDriver:
             "flash_bytes": self.registration.flash_bytes,
             "expected_device_sha256": self.device_sha256,
             "esptool_directory": str(self.registration.esptool_directory),
-            "expected_python_version": self.registration.python_tool.version,
+            "expected_python_version": None,
         }
         if action == "read":
             payload.update(offset=offset, size=size)

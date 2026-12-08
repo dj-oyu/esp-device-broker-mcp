@@ -18,7 +18,7 @@ def page(
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<meta name="color-scheme" content="light dark">'
         "<title>Cardputer</title>"
-        '<link rel="stylesheet" href="/static/app.css">'
+        '<link rel="stylesheet" href="static/app.css">'
     )
     if redirect:
         # After Google's cross-site redirect: continue with a same-site navigation.
@@ -64,7 +64,7 @@ def page(
         '<button type="button" id="older" hidden>続きを読む</button></div></section>'
         "</div></div>"
         '<video id="pip-video" class="pipvideo" muted playsinline></video>'
-        '<script src="/static/app.js"></script>'
+        '<script src="static/app.js"></script>'
         "</body></html>"
     )
 
@@ -274,7 +274,7 @@ function connect() {
   clearTimeout(retryTimer);
   if (source) source.close();
   lastConnect = Date.now();
-  const current = new EventSource("/api/events");
+  const current = new EventSource("api/events");
   source = current;
   current.onopen = () => setLive("ライブ", "on");
   current.onmessage = (event) => {
@@ -294,7 +294,7 @@ function connect() {
 // After a refusal, tell an ended session (log in again) from a passing failure (retry).
 async function recover() {
   try {
-    const response = await fetch("/api/state", { credentials: "same-origin" });
+    const response = await fetch("api/state", { credentials: "same-origin" });
     if (response.status === 401) {
       setLive("ログイン切れ（再読み込みしてください）", "off");
       ended = true;
@@ -361,7 +361,7 @@ async function loadLogs(older) {
     : ["error", "warning"];
   const body = { job_id: job, levels: levels, context: 2, limit: 100 };
   if (older && logCursor) body.cursor = logCursor;
-  const response = await fetch("/api/job-logs", {
+  const response = await fetch("api/job-logs", {
     method: "POST",
     headers: { "content-type": "application/json", "x-csrf-token": csrf },
     body: JSON.stringify(body),
@@ -731,7 +731,7 @@ function startPip() {
 }
 
 if (typeof FontFace === "function") {
-  new FontFace("PipDot", "url(/static/pip.woff2)").load()
+  new FontFace("PipDot", "url(static/pip.woff2)").load()
     .then((face) => { document.fonts.add(face); drawPip(); })
     .catch(() => {});
 }

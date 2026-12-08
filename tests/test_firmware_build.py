@@ -408,13 +408,8 @@ class FirmwareVerticalTests(unittest.TestCase):
                 node.parent.mkdir()
                 node.write_bytes(b"node")
                 if node_mode != "unregistered":
-                    # "updated_in_place": the registration still names this path, but
-                    # the bytes and version there are newer than what was registered.
-                    registered_sha = (
-                        "0" * 64 if node_mode == "updated_in_place" else module.hash_file(node)
-                    )
                     settings.build_projects["cardputer"].node_tool = SimpleNamespace(
-                        executable=node, sha256=registered_sha, version="v22.0.0"
+                        executable=node
                     )
             builder = FirmwareBuild(settings)
             source_receipt = None
@@ -710,19 +705,7 @@ class FirmwareVerticalTests(unittest.TestCase):
                 node_receipt = report["manifest"]["registered_tool_versions"]["node"]
                 self.assertEqual(node_receipt["version"], "v24.1.0" if updated else "v22.0.0")
                 self.assertEqual(node_receipt["sha256"], module.hash_file(node))
-                self.assertEqual(
-                    plan.get("notices"),
-                    [
-                        {
-                            "code": "registered_tool_changed",
-                            "tool": "node",
-                            "registered_sha256": "0" * 64,
-                            "observed_sha256": module.hash_file(node),
-                        }
-                    ]
-                    if updated
-                    else None,
-                )
+                self.assertIsNone(plan.get("notices"))
                 self.assertEqual(build_env["PATH"].split(";")[0], str(node.parent))
                 self.assertNotIn("SYSTEM_PATH", environments[-1])
             self.assertNotIn("hidden", str(report))

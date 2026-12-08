@@ -29,13 +29,8 @@ def registrations(tmp_path):
         selector={"vid": 1, "pid": 2, "serial_number": "SYNTHETIC_PRIVATE_SERIAL"},
         flash_bytes=8388608,
         project_id="alpha-project",
-        python_tool={
-            "executable": tmp_path / "python.exe",
-            "sha256": "c" * 64,
-            "version": "Python 3.13.16",
-        },
+        python_tool={"executable": tmp_path / "python.exe"},
         esptool_directory=tmp_path / "SYNTHETIC_PRIVATE_TOOLS",
-        esptool_sha256="d" * 64,
         backup_directory=tmp_path / "SYNTHETIC_PRIVATE_BACKUP",
     )
     return project, device
