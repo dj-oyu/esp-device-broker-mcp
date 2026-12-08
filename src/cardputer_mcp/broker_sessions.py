@@ -376,6 +376,7 @@ class BrokerSessionsMixin:
         self._store().put_request(waiting.id, work.id, request.lease_seconds)
         self.device_requests[waiting.id] = waiting
         work.request_id = waiting.id
+        work.device_requests[waiting.device_id] = waiting.id
         if priority:
             self.waiters.insert(0, waiting.id)
         else:

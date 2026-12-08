@@ -42,6 +42,7 @@ class Session:
     request_id: str | None = None
     chain_ticket: str | None = None
     job_id: str | None = None
+    device_id: str = "default"
     # Set only by `LeaseManager.revoke`; never cleared. A running job checks this
     # instead of the clock (see the module docstring).
     revoked: bool = False
@@ -105,3 +106,87 @@ class LeaseManager:
     def overwrite(self, session: Session | None) -> None:
         """Test seam behind the `Broker.session` setter. Production code never calls it."""
         self._current = session
+
+
+class MultiDeviceLeaseManager:
+    """Coordinates per-device exclusive leases underneath unified WorkSessions.
+
+    One `WorkSession` may hold concurrent leases across multiple devices (for example,
+    monitoring a P4 board while flashing its C6 companion over a CH340 downloader),
+    while each device enforces its own `physically_busy` release guard independently.
+    """
+
+    def __init__(self) -> None:
+        self._devices: dict[str, LeaseManager] = {}
+
+    def register_device(
+        self, device_id: str, physically_busy: Callable[[], bool]
+    ) -> LeaseManager:
+        if device_id in self._devices:
+            raise ValueError(f"device_already_registered:{device_id}")
+        manager = LeaseManager(physically_busy)
+        self._devices[device_id] = manager
+        return manager
+
+    def for_device(self, device_id: str = "default") -> LeaseManager:
+        try:
+            return self._devices[device_id]
+        except KeyError:
+            raise KeyError(f"unknown_device:{device_id}") from None
+
+    @property
+    def device_ids(self) -> tuple[str, ...]:
+        return tuple(self._devices)
+
+    def current(self, device_id: str = "default") -> Session | None:
+        return self.for_device(device_id).current
+
+    def all_current(self) -> dict[str, Session]:
+        return {
+            device_id: lease
+            for device_id, mgr in self._devices.items()
+            if (lease := mgr.current) is not None
+        }
+
+    def leases_for_work_session(self, work_session_id: str) -> dict[str, Session]:
+        return {
+            device_id: lease
+            for device_id, mgr in self._devices.items()
+            if (lease := mgr.current) is not None and lease.work_session_id == work_session_id
+        }
+
+    def grant(self, lease: Session) -> Session:
+        return self.for_device(lease.device_id).grant(lease)
+
+    def end(self, device_id: str, finalize: Callable[[Session], None]) -> Session | None:
+        return self.for_device(device_id).end(finalize)
+
+    def end_all_for_work_session(
+        self,
+        work_session_id: str,
+        finalize: Callable[[Session], None],
+    ) -> tuple[list[Session], list[str]]:
+        """Release every idle device lease owned by `work_session_id`.
+
+        Devices whose `physically_busy` guard refuses release keep their lease and are
+        returned in the second list so callers can report partial release cleanly.
+        """
+        released: list[Session] = []
+        busy: list[str] = []
+        for device_id in list(self.leases_for_work_session(work_session_id)):
+            try:
+                ended = self._devices[device_id].end(finalize)
+            except ReleaseRefused:
+                busy.append(device_id)
+                continue
+            if ended is not None:
+                released.append(ended)
+        return released, busy
+
+    def revoke_work_session(self, work_session_id: str, until: float) -> list[Session]:
+        """Atomically mark every device lease owned by `work_session_id` as revoked."""
+        revoked: list[Session] = []
+        for lease in self.leases_for_work_session(work_session_id).values():
+            LeaseManager.revoke(lease, until)
+            revoked.append(lease)
+        return revoked

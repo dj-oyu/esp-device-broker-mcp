@@ -86,7 +86,7 @@ from .continuation import (
 from .execution_authority import ExecutionAuthority
 from .flash_binding import FlashBinding
 from .job_logs import JobLogStore
-from .lease_manager import LeaseManager, ReleaseRefused
+from .lease_manager import LeaseManager, MultiDeviceLeaseManager, ReleaseRefused
 from .lease_manager import Session as Session  # re-exported: callers import it from here
 from .logs import Event, LogBook
 from .operator_notifications import OperatorNotifications
@@ -155,8 +155,12 @@ class Broker(
             raise BrokerError("backend_configuration_mismatch")
         self.clock = clock
         self.epoch = uuid4().hex
-        # The only writer of the device lease and its deadline (jobs.md section 3).
-        self.leases = LeaseManager(lambda: self._physical_busy())
+        # The only writer of device leases and their deadlines (jobs.md section 3).
+        # `lease_pool` coordinates per-device leases under unified WorkSessions.
+        self.lease_pool = MultiDeviceLeaseManager()
+        self.leases: LeaseManager = self.lease_pool.register_device(
+            self.device_id, lambda: self._physical_busy()
+        )
         self.principal_valid = principal_valid
         # The pre-run / pre-write checks of every checkpoint (stage 3b).
         self.authority = ExecutionAuthority(self)

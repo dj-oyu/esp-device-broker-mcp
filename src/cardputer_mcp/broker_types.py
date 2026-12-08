@@ -70,6 +70,8 @@ class WorkSession:
     deadline: float
     state: str = "open"
     request_id: str | None = None
+    # Per-device request tracking for unified multi-device sessions (device_id -> request_id).
+    device_requests: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -79,6 +81,7 @@ class DeviceWait:
     lease_seconds: int
     deadline: float
     state: str = "waiting"
+    device_id: str = "default"
     lease_id: str | None = None
     ticket_id: str | None = None
     job_id: str | None = None
