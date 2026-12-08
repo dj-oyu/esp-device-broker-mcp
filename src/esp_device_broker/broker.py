@@ -147,8 +147,16 @@ class Broker(
         elif settings.backend == "serial":
             from .serial_backend import SerialBackend
 
-            assert settings.serial is not None
-            self.backend = SerialBackend(settings.serial)
+            serial_cfg = settings.serial
+            if serial_cfg is None:
+                effective = settings.effective_devices()
+                if not effective:
+                    raise BrokerError("serial_device_required")
+                first_id, first_reg = next(iter(effective.items()))
+                if self.device_id == "default":
+                    self.device_id = first_id
+                serial_cfg = first_reg.to_serial_settings()
+            self.backend = SerialBackend(serial_cfg)
         else:
             self.backend = MockBackend(settings.mock_stage_seconds)
         if self.backend.name != settings.backend:
