@@ -13,7 +13,6 @@ from cardputer_mcp import (
     client_environment,
     operator_client,
     stdio_adapter,
-    tunnel,
 )
 
 KEY = "cpk_" + "a" * 32 + "." + "b" * 64
@@ -103,7 +102,7 @@ FIXED_MESSAGES = {
 def _outcome(validate, url):
     try:
         value = validate(url)
-    except (tunnel.TunnelError, stdio_adapter.StdioAdapterError) as error:
+    except stdio_adapter.StdioAdapterError as error:
         return (type(error).__name__, str(error))
     except ValueError as error:
         # urllib's own messages vary across Python versions; record only that
@@ -127,12 +126,15 @@ def _stdio(url: object) -> str:
 def outcomes(url: object) -> tuple[tuple[str, object], ...]:
     results = [
         _outcome(client.validate_url, url),
-        _outcome(tunnel._local_broker_url, url),
         _outcome(operator_client.operator_base_url, url),
         _outcome(_client_environment, url) if isinstance(url, str) else ("n/a", None),
         _outcome(_stdio, url),
     ]
     return tuple(results)
+
+
+def _expected_without_tunnel(entry: tuple[tuple[str, object], ...]) -> tuple[tuple[str, object], ...]:
+    return (entry[0], entry[2], entry[3], entry[4])
 
 
 # Generated from the unmodified validators (main 081ecd6); edit only with intent.
@@ -1584,7 +1586,7 @@ EXPECTED: dict[object, tuple[tuple[str, object], ...]] = {
 
 @pytest.mark.parametrize("url", CASES)
 def test_loopback_url_policies_are_pinned(url):
-    assert outcomes(url) == EXPECTED[url]
+    assert outcomes(url) == _expected_without_tunnel(EXPECTED[url])
 
 
 def test_matrix_covers_every_case():
@@ -1593,7 +1595,7 @@ def test_matrix_covers_every_case():
 
 @pytest.mark.parametrize("value", NON_STRINGS)
 def test_non_string_inputs_are_pinned(value):
-    assert outcomes(value) == EXPECTED[value]
+    assert outcomes(value) == _expected_without_tunnel(EXPECTED[value])
 
 
 def test_standalone_client_environment_copies_match_broker_link():
@@ -1606,4 +1608,3 @@ def test_standalone_client_environment_copies_match_broker_link():
 def test_default_broker_url_is_canonical():
     assert broker_link.canonical_broker_port(broker_link.DEFAULT_BROKER_URL) == 8765
     assert client.validate_url(broker_link.DEFAULT_BROKER_URL) == broker_link.DEFAULT_BROKER_URL
-    assert tunnel._local_broker_url(broker_link.DEFAULT_BROKER_URL) == "http://127.0.0.1:8765/mcp"

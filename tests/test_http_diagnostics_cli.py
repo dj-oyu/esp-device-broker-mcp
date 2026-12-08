@@ -10,9 +10,6 @@ import httpx2
 import pytest
 
 from cardputer_mcp import cli
-from cardputer_mcp.gui import (
-    http_diagnostics_summary,
-)
 from cardputer_mcp.http_diagnostics import DenialReason
 from cardputer_mcp.operator_client import (
     OperatorClient,
@@ -264,7 +261,6 @@ def test_extended_snapshot_strips_unknown_fields_and_copies_context() -> None:
     data["recent_denials"][0]["context"]["raw_headers"] = "synthetic-secret"
     parsed = parse_http_diagnostics(data)
     assert parsed == context_snapshot()
-    assert "synthetic-secret" not in http_diagnostics_summary(data)
     data["last_denial"]["context"]["forwarding_headers"].clear()
     data["recent_denials"][0]["context"]["duplicate_headers"].clear()
     assert parsed == context_snapshot()
@@ -291,7 +287,7 @@ def test_extended_context_rejects_unrecognized_values_without_leaking(
     denial = data["last_denial"] if location == "last" else data["recent_denials"][0]
     denial["context"][field] = value
     with pytest.raises(OperatorClientError) as error:
-        http_diagnostics_summary(data)
+        parse_http_diagnostics(data)
     assert str(error.value) == "The broker returned invalid HTTP diagnostics."
 
 

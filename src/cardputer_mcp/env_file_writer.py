@@ -36,6 +36,8 @@ from .client_environment import (
 )
 
 _PREFIX = b"CARDPUTER_CLIENT_KEY="
+_GENERIC_PREFIX = b"MCP_AUTH_TOKEN="
+_KEY_PREFIXES = (_GENERIC_PREFIX, _PREFIX)
 _BOM = b"\xef\xbb\xbf"
 # Shape-valid stand-in used to validate the rendered file before a real key exists.
 _PROBE_TOKEN = "cpk_" + "0" * 32 + "." + "0" * 64
@@ -59,10 +61,12 @@ def _render(original: bytes, token: str) -> bytes:
     lines = body.split(b"\n")
     replaced = False
     for index, line in enumerate(lines):
-        if line.startswith(_PREFIX):
-            ending = b"\r" if line.endswith(b"\r") else b""
-            lines[index] = _PREFIX + value + ending
-            replaced = True
+        for prefix in _KEY_PREFIXES:
+            if line.startswith(prefix):
+                ending = b"\r" if line.endswith(b"\r") else b""
+                lines[index] = prefix + value + ending
+                replaced = True
+                break
     rendered = b"\n".join(lines)
     if not replaced:
         if rendered and not rendered.endswith(b"\n"):

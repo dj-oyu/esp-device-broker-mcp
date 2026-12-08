@@ -116,21 +116,13 @@ def parser() -> argparse.ArgumentParser:
         help="issue/rotate: write the new key into this existing private stdio env file "
         "(absolute path) instead of displaying it",
     )
-    gui = sub.add_parser("gui", help="Local operator queue window; uses the resident broker only")
-    gui.add_argument("--config", type=Path)
     stdio = sub.add_parser("stdio", help="Forward MCP stdio to the existing authenticated broker")
     stdio.add_argument(
         "--env-file", type=Path, required=True, help="Absolute private env-file path"
     )
-    gateway = sub.add_parser(
-        "gateway",
-        help="Claude gateway (OAuth + MCP relay to the broker); opens Tailscale Funnel only "
-        'when the TOML\'s [gateway] sets mode = "public"',
-    )
-    gateway.add_argument("--config", type=Path, required=True, help="Broker TOML with [gateway]")
     webui = sub.add_parser(
         "webui",
-        help="Read-only web UI (Google login); runs tailscale serve (tailnet only) only "
+        help="Web console (Google login); runs tailscale serve (tailnet only) only "
         'when the TOML\'s [webui] sets mode = "tailnet" (mode = "public" uses Funnel)',
     )
     webui.add_argument("--config", type=Path, required=True, help="Broker TOML with [webui]")
@@ -461,18 +453,6 @@ def main() -> None:
             except (ClientEnvironmentError, StdioAdapterError) as error:
                 print(str(error), file=sys.stderr)
                 raise SystemExit(1) from None
-        elif args.command == "gateway":
-            from .gateway_launch import run as run_gateway
-
-            if (
-                args.auth_source != "none"
-                or args.auth_file is not None
-                or args.url != DEFAULT_BROKER_URL
-                or args.client != Origin.LOCAL.value
-            ):
-                print("gateway_use_config_files_only", file=sys.stderr)
-                raise SystemExit(1)
-            raise SystemExit(run_gateway(args.config))
         elif args.command == "webui":
             from .webui_launch import run as run_webui
 
@@ -485,21 +465,6 @@ def main() -> None:
                 print("webui_use_config_files_only", file=sys.stderr)
                 raise SystemExit(1)
             raise SystemExit(run_webui(args.config))
-        elif args.command == "gui":
-            from .gui import run as run_gui
-
-            if args.auth_source != "environment":
-                raise AuthError("gui_requires_local_environment_credentials")
-            gui_url = args.url
-            if args.config is not None:
-                gui_settings = load_settings(args.config)
-                gui_url = f"http://127.0.0.1:{gui_settings.port}/mcp"
-            run_gui(
-                validate_url(gui_url),
-                load_environment_token(Origin.LOCAL),
-                broker_config=args.config,
-                project=Path.cwd(),
-            )
         elif args.command == "http-diagnostics":
             if args.auth_source != "environment" or args.client != Origin.LOCAL.value:
                 raise AuthError("http_diagnostics_requires_local_environment_credentials")

@@ -258,3 +258,14 @@ def test_posix_permissions_must_be_private(mode, uid_delta, accepted):
         return
     with pytest.raises(environment.ClientEnvironmentError, match="^invalid_client_environment$"):
         environment._check_file(info)
+
+
+def test_generic_mcp_auth_token_key_supported(private_file):
+    write_private(private_file, f"MCP_AUTH_TOKEN={KEY}\n")
+    loaded = environment.load_client_environment(private_file)
+    assert loaded.token == KEY
+
+
+def test_duplicate_legacy_and_generic_token_rejected(private_file):
+    write_private(private_file, f"CARDPUTER_CLIENT_KEY={KEY}\nMCP_AUTH_TOKEN={KEY}\n")
+    assert_safe_failure(private_file)

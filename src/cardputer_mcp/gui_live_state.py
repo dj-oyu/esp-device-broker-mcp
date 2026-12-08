@@ -248,13 +248,12 @@ def apply(state: LiveState, payload: Any, generation: int, started_at: float) ->
             raise ValueError
         # Parsers must never share input metadata dictionaries with presentation state.
         data = copy.deepcopy(payload)
-        from .gui import QueueSnapshot
 
         snapshot = state.snapshot
         if kind in ("snapshot", "reset"):
             if type(data["state"]) is not dict or data["state"].get("ok") is not True:
                 raise ValueError
-            snapshot = QueueSnapshot.parse(data["state"])
+            snapshot = data["state"]
             timeline = TimelineSnapshot.parse(data["timeline"], started_at)
             if timeline.broker_epoch != cursor["epoch"]:
                 raise ValueError
@@ -263,7 +262,7 @@ def apply(state: LiveState, payload: Any, generation: int, started_at: float) ->
             if "state" in data:
                 if type(data["state"]) is not dict or data["state"].get("ok") is not True:
                     raise ValueError
-                snapshot = QueueSnapshot.parse(data["state"])
+                snapshot = data["state"]
         timeline, retained = _retained(state, timeline)
         restarted = (
             state.timeline is not None and state.timeline.broker_epoch != timeline.broker_epoch

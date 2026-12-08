@@ -1,12 +1,10 @@
 """Real operator HTTP clients retain only fixed refusal diagnostics."""
 
-import asyncio
 import json
 
 import httpx2
 import pytest
 
-from cardputer_mcp.gui_live_transport import AUTH_FAILED, LiveRunner, _TransportFailure
 from cardputer_mcp.operator_client import OperatorClient, OperatorClientError, safe_refusal
 
 TOKEN = "synthetic-private-token"
@@ -72,75 +70,4 @@ def test_sync_http_denial_uses_status_without_parsing_body(monkeypatch, status, 
     assert len(requests) == 2  # One explicit read each; no retry.
 
 
-@pytest.mark.parametrize("code", [*CODES, TOKEN])
-def test_live_read_once_filters_refusals_without_retry(monkeypatch, code):
-    original = httpx2.AsyncClient
-    requests = []
 
-    async def handler(request):
-        requests.append(request)
-        return httpx2.Response(200, json={"ok": False, "error": code, "detail": TOKEN})
-
-    monkeypatch.setattr(
-        httpx2,
-        "AsyncClient",
-        lambda **kwargs: original(**kwargs, transport=httpx2.MockTransport(handler)),
-    )
-    runner = LiveRunner(OperatorClient(URL, TOKEN))
-    try:
-        result = asyncio.run_coroutine_threadsafe(
-            runner._request("/operator/job-logs", {"job_id": "job"}), runner._loop
-        ).result(timeout=2)
-        assert result == ({"ok": False, "error": code} if code in CODES else {"ok": False})
-        assert TOKEN not in json.dumps(result) and len(requests) == 1
-        assert requests[0].headers["authorization"] == f"Bearer {TOKEN}"
-        assert requests[0].url.path == "/operator/job-logs"
-    finally:
-        runner.close()
-        assert not runner._thread.is_alive()
-
-
-@pytest.mark.parametrize(
-    "status,code", [(401, "authentication_required"), (403, "local_operator_required")]
-)
-def test_live_read_once_http_denial_ignores_body_and_keeps_global_auth_failure(
-    monkeypatch, status, code
-):
-    class UnreadBody(httpx2.AsyncByteStream):
-        async def __aiter__(self):
-            pytest.fail("HTTP denial body must not be read or parsed")
-            yield b""
-
-        async def aclose(self):
-            # Cleanup must not overwrite an established fixed denial reason.
-            raise httpx2.ReadError(TOKEN)
-
-    original = httpx2.AsyncClient
-    requests = []
-
-    async def handler(request):
-        requests.append(request)
-        return httpx2.Response(status, stream=UnreadBody())
-
-    monkeypatch.setattr(
-        httpx2,
-        "AsyncClient",
-        lambda **kwargs: original(**kwargs, transport=httpx2.MockTransport(handler)),
-    )
-    runner = LiveRunner(OperatorClient(URL, TOKEN))
-    try:
-        result = asyncio.run_coroutine_threadsafe(
-            runner._request("/operator/image", {"job_id": "job"}), runner._loop
-        ).result(timeout=2)
-        assert result == {"ok": False, "error": code} and len(requests) == 1
-        future = asyncio.run_coroutine_threadsafe(runner._follow(1), runner._loop)
-        with pytest.raises(_TransportFailure) as failure:
-            future.result(timeout=2)
-        assert str(failure.value) == AUTH_FAILED
-        assert failure.value.reason == "authentication_failed"
-        assert failure.value.status == status and len(requests) == 2
-        assert (requests[1].method, requests[1].url.path) == ("GET", "/operator/events")
-        assert TOKEN not in str(failure.value)
-    finally:
-        runner.close()
-        assert not runner._thread.is_alive()

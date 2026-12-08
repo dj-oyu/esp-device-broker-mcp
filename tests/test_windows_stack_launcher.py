@@ -1,4 +1,4 @@
-"""Static PowerShell contracts for Start-CardputerStack.ps1, not native Windows execution."""
+"""Static PowerShell contracts for Start-CardputerStack.ps1 (Broker + Web Console)."""
 
 from pathlib import Path
 
@@ -9,30 +9,23 @@ def source():
     return SCRIPT.read_text()
 
 
-def test_order_is_broker_then_gateway_then_webui_then_gui():
+def test_order_is_broker_then_webui_without_legacy_gui_or_gateway():
     text = source()
     broker = text.index("Start-Cardputer.ps1') @arguments")
-    gateway = text.index("Start-HelperConsole 'gateway'")
-    webui = text.index("Start-HelperConsole 'webui'")
-    gui = text.index("--auth-source environment gui --config")
-    assert broker < gateway < webui < gui
+    webui = text.index("webui --config")
+    assert broker < webui
+    assert "Start-CardputerGui.ps1" not in text
+    assert "gateway --config" not in text
 
 
-def test_helper_consoles_get_paths_only_and_drop_secrets():
+def test_helper_console_gets_paths_only_and_drops_secrets():
     text = source()
     command = text.split("$helperCommand =", 1)[1].split("$encoded =", 1)[0]
     assert "TOKEN" not in command and "API_KEY" not in command
     assert "Remove-Item -LiteralPath (''Env:'' + $_.Name)" in command
     assert "''CARDPUTER_*''" in command and "''OPENAI_*''" in command
-    # Secrets are removed before the helper starts.
-    assert command.index("Remove-Item") < command.index("$Subcommand")
+    assert command.index("Remove-Item") < command.index("webui --config")
     assert "--auth-source" not in command
-    # Only these two subcommands are started as helpers.
-    calls = [line for line in text.splitlines() if line.startswith("Start-HelperConsole ")]
-    assert calls == [
-        "Start-HelperConsole 'gateway' 'Cardputer gateway'",
-        "Start-HelperConsole 'webui' 'Cardputer web UI'",
-    ]
 
 
 def test_nothing_is_stopped_and_no_persistent_environment_is_written():
@@ -40,9 +33,3 @@ def test_nothing_is_stopped_and_no_persistent_environment_is_written():
     assert "Stop-Process" not in text and "taskkill" not in text and "setx" not in text
     assert "'User'" not in text and "'Machine'" not in text
     assert "SetEnvironmentVariable" not in text
-
-
-def test_same_arguments_as_the_gui_launcher():
-    gui = (SCRIPT.parent / "Start-CardputerGui.ps1").read_text()
-    params = lambda text: text.split("param(", 1)[1].split(")\n", 1)[0]  # noqa: E731
-    assert params(source()) == params(gui)
