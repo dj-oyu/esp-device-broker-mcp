@@ -377,7 +377,7 @@ async def run_client(args: argparse.Namespace) -> None:
     if args.auth_source == "environment":
         token = load_environment_token(Origin(args.client))
     elif args.auth_source == "key-environment":
-        token = os.environ.get("CARDPUTER_CLIENT_KEY", "")
+        token = os.environ.get("MCP_AUTH_TOKEN", "")
         if re.fullmatch(r"cpk_[a-f0-9]{32}\.[a-f0-9]{64}", token) is None:
             raise AuthError("invalid_client_key_environment")
     elif args.auth_source == "file":

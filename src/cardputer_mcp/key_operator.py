@@ -49,7 +49,7 @@ _WARNING = (
 )
 _ENV_WARNING = (
     "The new persistent key will be written into the selected existing private env "
-    "file, replacing only its CARDPUTER_CLIENT_KEY line, and will not be displayed. "
+    "file, replacing only its MCP_AUTH_TOKEN line, and will not be displayed. "
     "Anyone who can read that file can use the key until expiry or revocation. "
     "Only its hash is stored in the registry."
 )
@@ -238,7 +238,7 @@ def _write_env(
                 output_stream,
                 "Writing the selected env file failed: it was NOT updated, or the update "
                 "could not be verified. The replacement key is shown once below instead; "
-                "put it into the env file's CARDPUTER_CLIENT_KEY line yourself.\n"
+                "put it into the env file's MCP_AUTH_TOKEN line yourself.\n"
                 + (
                     "The env file is missing; its previous content was kept beside it as "
                     "a hidden .bak file. Rename that back first.\n"

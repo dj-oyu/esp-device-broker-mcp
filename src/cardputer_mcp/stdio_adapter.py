@@ -375,7 +375,7 @@ _KEY_GUIDANCE: dict[str, dict[str, object]] = {
             "file held no newer key, so nothing was resent."
         ),
         "next_step": (
-            "Put a valid key in CARDPUTER_CLIENT_KEY of the env file this adapter was "
+            "Put a valid key in MCP_AUTH_TOKEN of the env file this adapter was "
             "started with, then retry the call; no client restart is needed. To "
             "replace a key that is still active, run: cardputer.exe keys rotate "
             "--key-id <key-id> --write-env <env-file>. An expired or revoked key "
@@ -391,7 +391,7 @@ _KEY_GUIDANCE: dict[str, dict[str, object]] = {
             "as at startup. The adapter kept its previous key and resent nothing."
         ),
         "next_step": (
-            "Fix the env file (only CARDPUTER_CLIENT_KEY and optionally "
+            "Fix the env file (only MCP_AUTH_TOKEN and optionally "
             "CARDPUTER_BROKER_URL, no quotes or spaces), then retry the call; no "
             "client restart is needed."
         ),

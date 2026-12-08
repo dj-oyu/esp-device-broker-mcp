@@ -79,10 +79,10 @@ def assert_invalid(path: Path, code: str = "key_env_file_invalid") -> None:
 
 def test_replaces_only_key_value_preserving_bom_crlf_comments_and_url(env_path: Path) -> None:
     original = (
-        b"\xef\xbb\xbf# private client\r\n\r\n  # CARDPUTER_CLIENT_KEY=commented\r\n"
+        b"\xef\xbb\xbf# private client\r\n\r\n  # MCP_AUTH_TOKEN=commented\r\n"
         + b"CARDPUTER_BROKER_URL="
         + URL.encode()
-        + b"\r\nCARDPUTER_CLIENT_KEY="
+        + b"\r\nMCP_AUTH_TOKEN="
         + OLD.encode()
         + b"\r\n# trailer\r\n"
     )
@@ -95,9 +95,9 @@ def test_replaces_only_key_value_preserving_bom_crlf_comments_and_url(env_path: 
 
 
 def test_lf_file_without_trailing_newline_keeps_style(env_path: Path) -> None:
-    write_private(env_path, "CARDPUTER_CLIENT_KEY=" + OLD)
+    write_private(env_path, "MCP_AUTH_TOKEN=" + OLD)
     prepare_env_write(env_path).commit(NEW)
-    assert env_path.read_bytes() == ("CARDPUTER_CLIENT_KEY=" + NEW).encode()
+    assert env_path.read_bytes() == ("MCP_AUTH_TOKEN=" + NEW).encode()
 
 
 @pytest.mark.parametrize(
@@ -114,7 +114,7 @@ def test_adds_key_line_when_missing(env_path: Path, original: bytes, expected: b
     separator = expected if original and not original.endswith(b"\n") else b""
     assert (
         env_path.read_bytes()
-        == original + separator + b"CARDPUTER_CLIENT_KEY=" + NEW.encode() + expected
+        == original + separator + b"MCP_AUTH_TOKEN=" + NEW.encode() + expected
     )
     assert environment.load_client_environment(env_path).token == NEW
 
@@ -123,7 +123,7 @@ def test_placeholder_key_from_documentation_is_replaced(env_path: Path) -> None:
     write_private(
         env_path,
         "CARDPUTER_BROKER_URL=http://127.0.0.1:8765/mcp\n"
-        "CARDPUTER_CLIENT_KEY=REPLACE_WITH_ISSUED_LOCAL_DEVELOPMENT_KEY\n",
+        "MCP_AUTH_TOKEN=REPLACE_WITH_ISSUED_LOCAL_DEVELOPMENT_KEY\n",
     )
     prepare_env_write(env_path).commit(NEW)
     assert environment.load_client_environment(env_path).token == NEW
@@ -135,7 +135,7 @@ def test_placeholder_key_from_documentation_is_replaced(env_path: Path) -> None:
 def test_rejects_missing_file_and_relative_path(env_path: Path) -> None:
     env_path.parent.mkdir()
     assert_invalid(env_path)
-    write_private(env_path, "CARDPUTER_CLIENT_KEY=" + OLD)
+    write_private(env_path, "MCP_AUTH_TOKEN=" + OLD)
     assert_invalid(Path("private") / "client.env")
 
 
@@ -143,10 +143,10 @@ def test_rejects_missing_file_and_relative_path(env_path: Path) -> None:
     "content",
     [
         "UNKNOWN=1\n",
-        "CARDPUTER_CLIENT_KEY=" + OLD + "\nCARDPUTER_CLIENT_KEY=" + OLD + "\n",
+        "MCP_AUTH_TOKEN=" + OLD + "\nMCP_AUTH_TOKEN=" + OLD + "\n",
         "CARDPUTER_BROKER_URL=https://example.invalid/mcp\n",
-        "export CARDPUTER_CLIENT_KEY=" + OLD + "\n",
-        "CARDPUTER_CLIENT_KEY=" + OLD + "\rCARDPUTER_BROKER_URL=" + URL + "\n",
+        "export MCP_AUTH_TOKEN=" + OLD + "\n",
+        "MCP_AUTH_TOKEN=" + OLD + "\rCARDPUTER_BROKER_URL=" + URL + "\n",
     ],
 )
 def test_rejects_invalid_existing_content(env_path: Path, content: str) -> None:
@@ -156,7 +156,7 @@ def test_rejects_invalid_existing_content(env_path: Path, content: str) -> None:
 
 
 def test_rejects_oversized_file(env_path: Path) -> None:
-    write_private(env_path, "#" * 8200 + "\nCARDPUTER_CLIENT_KEY=" + OLD + "\n")
+    write_private(env_path, "#" * 8200 + "\nMCP_AUTH_TOKEN=" + OLD + "\n")
     assert_invalid(env_path)
 
 
@@ -167,31 +167,31 @@ def test_rejects_file_that_would_grow_past_the_reader_limit(env_path: Path) -> N
 
 
 def test_rejects_multiply_linked_file(env_path: Path) -> None:
-    write_private(env_path, "CARDPUTER_CLIENT_KEY=" + OLD + "\n")
+    write_private(env_path, "MCP_AUTH_TOKEN=" + OLD + "\n")
     os.link(env_path, env_path.with_name("other.env"))
     assert_invalid(env_path)
 
 
 def test_rejects_symbolic_link(env_path: Path) -> None:
-    target = write_private(env_path.with_name("real.env"), "CARDPUTER_CLIENT_KEY=" + OLD + "\n")
+    target = write_private(env_path.with_name("real.env"), "MCP_AUTH_TOKEN=" + OLD + "\n")
     try:
         env_path.symlink_to(target)
     except OSError:
         pytest.skip("symbolic links unavailable to this account")
     assert_invalid(env_path)
-    assert target.read_bytes() == ("CARDPUTER_CLIENT_KEY=" + OLD + "\n").encode()
+    assert target.read_bytes() == ("MCP_AUTH_TOKEN=" + OLD + "\n").encode()
 
 
 def test_rejects_path_inside_git_checkout(account: Path) -> None:
     checkout = account / "checkout"
     (checkout / ".git").mkdir(parents=True)
-    path = write_private(checkout / "client.env", "CARDPUTER_CLIENT_KEY=" + OLD + "\n")
+    path = write_private(checkout / "client.env", "MCP_AUTH_TOKEN=" + OLD + "\n")
     assert_invalid(path)
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows read-only attribute")
 def test_rejects_read_only_attribute(env_path: Path) -> None:
-    write_private(env_path, "CARDPUTER_CLIENT_KEY=" + OLD + "\n")
+    write_private(env_path, "MCP_AUTH_TOKEN=" + OLD + "\n")
     os.chmod(env_path, stat.S_IREAD)
     try:
         assert_invalid(env_path, "key_env_file_not_writable")
@@ -200,7 +200,7 @@ def test_rejects_read_only_attribute(env_path: Path) -> None:
 
 
 def test_expected_key_id_refuses_a_file_holding_another_valid_key(env_path: Path) -> None:
-    write_private(env_path, "CARDPUTER_CLIENT_KEY=" + OLD + "\n")
+    write_private(env_path, "MCP_AUTH_TOKEN=" + OLD + "\n")
     with pytest.raises(EnvFileWriteError, match="^key_env_file_holds_other_key$"):
         check_env_file(env_path, expected_key_id="cpk_" + "e" * 32)
     check_env_file(env_path, expected_key_id=OLD.partition(".")[0])
@@ -210,21 +210,21 @@ def test_expected_key_id_refuses_a_file_holding_another_valid_key(env_path: Path
 
 
 def test_target_changed_after_prepare_is_not_replaced(env_path: Path) -> None:
-    write_private(env_path, "CARDPUTER_CLIENT_KEY=" + OLD + "\n")
+    write_private(env_path, "MCP_AUTH_TOKEN=" + OLD + "\n")
     prepared = prepare_env_write(env_path)
     assert len(listing(env_path)) == 2
     env_path.unlink()
-    write_private(env_path, "# swapped\nCARDPUTER_CLIENT_KEY=" + OLD + "\n")
+    write_private(env_path, "# swapped\nMCP_AUTH_TOKEN=" + OLD + "\n")
     with pytest.raises(EnvFileWriteError, match="^key_env_file_changed$"):
         prepared.commit(NEW)
-    assert env_path.read_bytes() == ("# swapped\nCARDPUTER_CLIENT_KEY=" + OLD + "\n").encode()
+    assert env_path.read_bytes() == ("# swapped\nMCP_AUTH_TOKEN=" + OLD + "\n").encode()
     assert listing(env_path) == ["client.env"]
 
 
 def test_swap_failure_cleans_up_and_keeps_original(
     env_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    original = ("CARDPUTER_CLIENT_KEY=" + OLD + "\n").encode()
+    original = ("MCP_AUTH_TOKEN=" + OLD + "\n").encode()
     write_private(env_path, original)
 
     def failing_swap(temporary: Path, path: Path) -> None:
@@ -239,7 +239,7 @@ def test_swap_failure_cleans_up_and_keeps_original(
 
 
 def test_discard_removes_unused_temporary_file(env_path: Path) -> None:
-    write_private(env_path, "CARDPUTER_CLIENT_KEY=" + OLD + "\n")
+    write_private(env_path, "MCP_AUTH_TOKEN=" + OLD + "\n")
     prepared = prepare_env_write(env_path)
     assert len(listing(env_path)) == 2
     assert "client.env" not in repr(prepared)
@@ -250,7 +250,7 @@ def test_discard_removes_unused_temporary_file(env_path: Path) -> None:
 @pytest.mark.skipif(os.name != "posix", reason="POSIX mode bits")
 @pytest.mark.parametrize("mode", [0o400, 0o600])
 def test_posix_mode_preserved(env_path: Path, mode: int) -> None:
-    write_private(env_path, "CARDPUTER_CLIENT_KEY=" + OLD + "\n", mode)
+    write_private(env_path, "MCP_AUTH_TOKEN=" + OLD + "\n", mode)
     prepare_env_write(env_path).commit(NEW)
     info = env_path.stat()
     assert stat.S_IMODE(info.st_mode) == mode
@@ -282,7 +282,7 @@ def _sddl(path: Path) -> str:
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows ACL preservation")
 def test_windows_explicit_acl_preserved_after_replace(env_path: Path) -> None:
-    write_private(env_path, "CARDPUTER_CLIENT_KEY=" + OLD + "\n")
+    write_private(env_path, "MCP_AUTH_TOKEN=" + OLD + "\n")
     user = os.environ["USERNAME"]
     subprocess.run(
         ["icacls", str(env_path), "/inheritance:r", "/grant:r", f"{user}:(R,W,D)"],
@@ -394,7 +394,7 @@ def test_issue_writes_env_without_displaying_token(env_path: Path, keys_path: Pa
 def test_rotate_writes_env_and_revokes_predecessor(env_path: Path, keys_path: Path) -> None:
     factory = Factory()
     key_id, old = issue_displayed(keys_path, factory)
-    write_private(env_path, "# mine\nCARDPUTER_CLIENT_KEY=" + old + "\n")
+    write_private(env_path, "# mine\nMCP_AUTH_TOKEN=" + old + "\n")
     output = Terminal()
     result = run(
         "rotate",
@@ -417,7 +417,7 @@ def test_rotate_refuses_env_file_of_another_key_before_any_change(
 ) -> None:
     factory = Factory()
     key_id, old = issue_displayed(keys_path, factory)
-    write_private(env_path, "CARDPUTER_CLIENT_KEY=" + OLD + "\n")
+    write_private(env_path, "MCP_AUTH_TOKEN=" + OLD + "\n")
     asked: list[str] = []
     with pytest.raises(KeyOperatorError, match="^key_env_file_holds_other_key$"):
         run(
@@ -450,7 +450,7 @@ def test_invalid_env_file_fails_before_confirmation_or_database(
 
 
 def test_issue_denial_with_env_touches_nothing(env_path: Path, keys_path: Path) -> None:
-    write_private(env_path, "CARDPUTER_CLIENT_KEY=" + OLD + "\n")
+    write_private(env_path, "MCP_AUTH_TOKEN=" + OLD + "\n")
     with pytest.raises(KeyOperatorError, match="^key_action_cancelled$"):
         run(
             "issue",
@@ -483,7 +483,7 @@ def _fail_swap(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_issue_write_failure_after_commit_revokes_new_key(
     env_path: Path, keys_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    write_private(env_path, "CARDPUTER_CLIENT_KEY=" + OLD + "\n")
+    write_private(env_path, "MCP_AUTH_TOKEN=" + OLD + "\n")
     _fail_swap(monkeypatch)
     factory = Factory()
     output = Terminal()
@@ -498,7 +498,7 @@ def test_issue_write_failure_after_commit_revokes_new_key(
         )
     keys = registry_keys(keys_path, factory)
     assert len(keys) == 1 and all(key.revoked_at is not None for key in keys.values())
-    assert "cpk_" not in output.getvalue().replace("CARDPUTER_CLIENT_KEY", "")
+    assert "cpk_" not in output.getvalue().replace("MCP_AUTH_TOKEN", "")
     assert environment.load_client_environment(env_path).token == OLD
     assert listing(env_path) == ["client.env"]
 
@@ -508,7 +508,7 @@ def test_rotate_write_failure_falls_back_to_one_time_display(
 ) -> None:
     factory = Factory()
     key_id, old = issue_displayed(keys_path, factory)
-    write_private(env_path, "CARDPUTER_CLIENT_KEY=" + old + "\n")
+    write_private(env_path, "MCP_AUTH_TOKEN=" + old + "\n")
     _fail_swap(monkeypatch)
     output = Terminal()
     result = run(
@@ -542,7 +542,7 @@ def test_rotate_write_and_display_failure_revokes_new_key(
 ) -> None:
     factory = Factory()
     key_id, old = issue_displayed(keys_path, factory)
-    write_private(env_path, "CARDPUTER_CLIENT_KEY=" + old + "\n")
+    write_private(env_path, "MCP_AUTH_TOKEN=" + old + "\n")
     _fail_swap(monkeypatch)
     with pytest.raises(
         KeyOperatorError,
@@ -564,7 +564,7 @@ def test_rotate_write_and_display_failure_revokes_new_key(
 def test_interrupted_write_revokes_new_key_and_propagates(
     env_path: Path, keys_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    write_private(env_path, "CARDPUTER_CLIENT_KEY=" + OLD + "\n")
+    write_private(env_path, "MCP_AUTH_TOKEN=" + OLD + "\n")
 
     def interrupted_swap(temporary: Path, path: Path) -> None:
         raise KeyboardInterrupt
@@ -618,7 +618,7 @@ def test_cli_passes_write_env_and_prints_fixed_error_codes(
 def test_windows_replace_error_keeps_original(
     env_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    original = ("CARDPUTER_CLIENT_KEY=" + OLD + "\n").encode()
+    original = ("MCP_AUTH_TOKEN=" + OLD + "\n").encode()
     write_private(env_path, original)
     monkeypatch.setattr(writer, "_replace_file", lambda replaced, replacement, backup: 5)
     with pytest.raises(EnvFileWriteError, match="^key_env_file_replace_failed$"):
@@ -631,7 +631,7 @@ def test_windows_replace_error_keeps_original(
 def test_windows_original_left_as_backup_is_reported_and_new_key_revoked(
     env_path: Path, keys_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    original = ("CARDPUTER_CLIENT_KEY=" + OLD + "\n").encode()
+    original = ("MCP_AUTH_TOKEN=" + OLD + "\n").encode()
     write_private(env_path, original)
 
     def renamed_only(replaced: Path, replacement: Path, backup: Path) -> int:

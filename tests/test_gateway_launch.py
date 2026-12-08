@@ -34,7 +34,7 @@ def _free_port():
 def _config(tmp_path, *, broker_port=8765, gateway_port=None, ingress=True, extra="", env=None):
     broker_env = _private(
         tmp_path / "broker.env",
-        env or f"CARDPUTER_CLIENT_KEY={KEY}\nCARDPUTER_BROKER_URL=http://127.0.0.1:8765/mcp\n",
+        env or f"MCP_AUTH_TOKEN={KEY}\nCARDPUTER_BROKER_URL=http://127.0.0.1:8765/mcp\n",
     )
     secret = _private(tmp_path / "google.env", f"CARDPUTER_GATEWAY_GOOGLE_CLIENT_SECRET={SECRET}\n")
     tailscale = tmp_path / "tailscale.exe"
@@ -70,7 +70,7 @@ def test_prepare_loads_both_private_files(tmp_path):
         ({"gateway_port": 8765}, "gateway_port_conflict"),
         ({"gateway_port": 8766}, "gateway_port_conflict"),  # Tunnel health port
         ({"broker_port": 9000}, "gateway_broker_port_mismatch"),
-        ({"env": "CARDPUTER_CLIENT_KEY=nope\n"}, "gateway_broker_env_invalid"),
+        ({"env": "MCP_AUTH_TOKEN=nope\n"}, "gateway_broker_env_invalid"),
     ],
 )
 def test_prepare_refuses_inconsistent_setup(tmp_path, kwargs, error):
@@ -98,7 +98,7 @@ def test_gateway_secret_file_grammar(tmp_path):
             "",
             f"CARDPUTER_GATEWAY_GOOGLE_CLIENT_SECRET={SECRET}\n"
             f"CARDPUTER_GATEWAY_GOOGLE_CLIENT_SECRET={SECRET}\n",
-            f"CARDPUTER_CLIENT_KEY={KEY}\n",
+            f"MCP_AUTH_TOKEN={KEY}\n",
             f'CARDPUTER_GATEWAY_GOOGLE_CLIENT_SECRET="{SECRET}"\n',
         ]
     ):

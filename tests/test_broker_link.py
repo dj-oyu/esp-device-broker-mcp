@@ -115,7 +115,7 @@ def _outcome(validate, url):
 
 
 def _client_environment(url: str) -> object:
-    data = f"CARDPUTER_CLIENT_KEY={KEY}\nCARDPUTER_BROKER_URL={url}\n".encode()
+    data = f"MCP_AUTH_TOKEN={KEY}\nCARDPUTER_BROKER_URL={url}\n".encode()
     return client_environment._parse(data).url
 
 

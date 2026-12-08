@@ -706,7 +706,7 @@ META = {
 
 
 def _write_env(path: Path, url: str, key: str) -> Path:
-    path.write_bytes(f"CARDPUTER_BROKER_URL={url}\nCARDPUTER_CLIENT_KEY={key}\n".encode())
+    path.write_bytes(f"CARDPUTER_BROKER_URL={url}\nMCP_AUTH_TOKEN={key}\n".encode())
     if os.name == "posix":
         # The env-file reader requires an owner-only 0600/0400 file on POSIX.
         path.chmod(0o600)
@@ -788,7 +788,7 @@ async def test_changed_broker_url_is_not_followed(registry_service, tmp_path, mo
 
 @pytest.mark.parametrize(
     "content",
-    [b"", b'CARDPUTER_CLIENT_KEY="quoted"\n', b"CARDPUTER_CLIENT_KEY=" + NEW_KEY.encode() * 2],
+    [b"", b'MCP_AUTH_TOKEN="quoted"\n', b"MCP_AUTH_TOKEN=" + NEW_KEY.encode() * 2],
 )
 async def test_invalid_env_file_after_rotation_is_a_fixed_error(
     registry_service, tmp_path, monkeypatch, content

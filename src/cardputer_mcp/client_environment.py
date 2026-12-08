@@ -40,7 +40,7 @@ _MAX_BYTES = 8192
 _DEFAULT_URL = "http://127.0.0.1:8765/mcp"
 _KEY = re.compile(r"cpk_[a-f0-9]{32}\.[a-f0-9]{64}\Z")
 _URL = re.compile(r"http://127\.0\.0\.1:([1-9][0-9]{3,4})/mcp\Z")
-_ALLOWED_KEYS = {"CARDPUTER_CLIENT_KEY", "MCP_AUTH_TOKEN", "CARDPUTER_BROKER_URL"}
+_ALLOWED_KEYS = {"MCP_AUTH_TOKEN", "CARDPUTER_BROKER_URL"}
 
 
 class ClientEnvironmentError(ValueError):
@@ -181,11 +181,7 @@ def _read_file(path: Path) -> bytes:
 
 def _parse(data: bytes) -> ClientEnvironment:
     values = _assignments(data, _ALLOWED_KEYS)
-    has_legacy = "CARDPUTER_CLIENT_KEY" in values
-    has_generic = "MCP_AUTH_TOKEN" in values
-    if has_legacy and has_generic:
-        raise ClientEnvironmentError()
-    token = values.get("MCP_AUTH_TOKEN", values.get("CARDPUTER_CLIENT_KEY", ""))
+    token = values.get("MCP_AUTH_TOKEN", "")
     url = values.get("CARDPUTER_BROKER_URL", _DEFAULT_URL)
     match = _URL.fullmatch(url)
     if _KEY.fullmatch(token) is None or match is None or not 1024 <= int(match.group(1)) <= 65535:

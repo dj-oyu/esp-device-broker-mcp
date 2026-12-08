@@ -12,7 +12,7 @@ import pytest
 from cardputer_mcp import client_environment as environment
 
 KEY = "cpk_" + "a" * 32 + "." + "b" * 64
-ASSIGNMENT = "CARDPUTER_CLIENT_KEY=" + KEY
+ASSIGNMENT = "MCP_AUTH_TOKEN=" + KEY
 
 
 def write_private(path, data):
@@ -83,7 +83,7 @@ def test_loads_minimal_file_and_windows_bom_crlf(private_file, data):
 
 def test_no_environment_merge_or_modification(private_file, monkeypatch):
     values = {
-        "CARDPUTER_CLIENT_KEY": "unrelated",
+        "MCP_AUTH_TOKEN": "unrelated",
         "CARDPUTER_BROKER_URL": "https://example.invalid/mcp",
         "CARDPUTER_LOCAL_TOKEN": "1" * 64,
         "CARDPUTER_REMOTE_TOKEN": "2" * 64,
@@ -102,10 +102,10 @@ def test_no_environment_merge_or_modification(private_file, monkeypatch):
     "data",
     [
         "",
-        "CARDPUTER_CLIENT_KEY=" + KEY[:-1],
-        "CARDPUTER_CLIENT_KEY='" + KEY + "'",
+        "MCP_AUTH_TOKEN=" + KEY[:-1],
+        "MCP_AUTH_TOKEN='" + KEY + "'",
         "export " + ASSIGNMENT,
-        "CARDPUTER_CLIENT_KEY=$(echo token)",
+        "MCP_AUTH_TOKEN=$(echo token)",
         ASSIGNMENT + "\nUNRECOGNIZED=value",
         ASSIGNMENT + "\n" + ASSIGNMENT,
         ASSIGNMENT + "\x00",
@@ -267,5 +267,5 @@ def test_generic_mcp_auth_token_key_supported(private_file):
 
 
 def test_duplicate_legacy_and_generic_token_rejected(private_file):
-    write_private(private_file, f"CARDPUTER_CLIENT_KEY={KEY}\nMCP_AUTH_TOKEN={KEY}\n")
+    write_private(private_file, f"MCP_AUTH_TOKEN={KEY}\nMCP_AUTH_TOKEN={KEY}\n")
     assert_safe_failure(private_file)

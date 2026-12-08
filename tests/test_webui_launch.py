@@ -34,7 +34,7 @@ def _free_port():
 def _config(tmp_path, *, port=None, public=UI, broker_port=8765, gateway=False, extra=""):
     broker_env = _private(
         tmp_path / "webui-broker.env",
-        f"CARDPUTER_CLIENT_KEY={KEY}\nCARDPUTER_BROKER_URL=http://127.0.0.1:8765/mcp\n",
+        f"MCP_AUTH_TOKEN={KEY}\nCARDPUTER_BROKER_URL=http://127.0.0.1:8765/mcp\n",
     )
     secret = _private(tmp_path / "google.env", f"CARDPUTER_GATEWAY_GOOGLE_CLIENT_SECRET={SECRET}\n")
     tailscale = tmp_path / "tailscale.exe"
