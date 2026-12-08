@@ -172,6 +172,8 @@ BROKER_REASON_CODES: frozenset[str] = frozenset(
         "consumed",
         "continuation_not_supported",
         "device_busy",
+        "device_id_required",
+        "unknown_device",
         "device_close_unconfirmed",
         "device_log_result_invalid",
         "device_logs_not_available",

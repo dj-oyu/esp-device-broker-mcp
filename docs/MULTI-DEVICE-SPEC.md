@@ -98,3 +98,17 @@ location = '1-9:x.0'
   - Lists all detected USB devices `[1..N]`.
   - Accepts comma-separated or `all` selection (e.g. `1,2,3` or `all` or `1`).
   - Prompts for each selected device's ID, role (`board` / `downloader`), target chip (`esp32s3` / `esp32p4` / `esp32c6` / `auto`), and optional description, writing `[devices.<id>]` blocks directly into the validated TOML.
+
+---
+
+## 6. Current Wiring (what `esp-broker serve` does today)
+
+- **One device** (`[serial]` or a single `[devices.<id>]`): one `Broker`, unchanged. Tools accept `device_id` only when it equals that device's id (`unknown_device` otherwise); `submit.device_id` keeps naming the flash registration for backup/flash/restore.
+- **Several devices**: the server builds a `MultiDeviceRouter` (one isolated `Broker` per device: its own lockfile, serial backend, job queue and store) and serves it through `RoutedBroker`.
+  - Every tool request (`status`, `submit`, `execute`, `flash`, `cancel`, `session`) carries an optional `device_id`. The tool selects that device's broker before any other work. Omitting it returns `device_id_required` with the registered ids; an unregistered id returns `unknown_device`. There is no implicit default.
+  - `status(view="devices")` (no `device_id`) lists every device; `view="identity"` needs none; `view="targets"` without `device_id` merges every device's flash targets.
+  - Sessions, leases, plans, jobs, tickets and logs belong to the device broker that created them, so follow-up calls must name the same `device_id`. One `WorkSession` spanning several devices (section 3) is **not** exposed through the MCP tools yet: open one session per device.
+  - Build where you will flash: a build job lives in the store of the device it was submitted for.
+  - State: the **first** registered device keeps the root `state_dir` (so the device a single-device broker served before keeps its jobs, LKG and backups); every other device uses `state_dir/devices/<id>`. Nothing is moved or migrated.
+  - `[flash_devices.<id>]` must use the id of a registered device and the same selector (`flash_device_must_match_registered_device` at startup); each device broker only sees its own flash registration.
+  - The operator API / Web Console still shows one broker: the first registered device.

@@ -171,7 +171,8 @@ async def test_real_mcp_http_disconnect_retry_handover(authenticated_service):
             ),
         ):
             shape = tools[name].input_schema["$defs"][model]
-            assert set(shape["properties"]) == fields, name
+            # Every tool also takes the optional device_id that selects the device broker.
+            assert set(shape["properties"]) == fields | {"device_id"}, name
             assert set(shape["required"]) == required, name
             assert shape["additionalProperties"] is False, name
         status_shape = tools["status"].input_schema["$defs"]["StatusRequest"]

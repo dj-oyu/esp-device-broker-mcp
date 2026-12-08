@@ -33,6 +33,7 @@ from .input_diagnostics import invalid_arguments, validate_arguments
 from .key_registry import KeyRegistry, KeyRegistryError
 from .key_registry import Scope as KeyScope
 from .models import Origin
+from .multi_device import MultiDeviceRouter, RoutedBroker
 from .operator_api import OperatorAPI
 from .registry_defaults import LiveKeyRegistry, default_key_registry_path
 from .surface import register_surface
@@ -428,9 +429,24 @@ class TunnelIngress:
         await self.guarded(forwarded_scope, receive, send)
 
 
+def resident_broker(
+    settings: Settings, broker: Broker | RoutedBroker | None, *, serial_enabled: bool
+) -> Broker | RoutedBroker:
+    """The broker the surface serves: the given one, one Broker, or a router per device.
+
+    Only a configuration with several `[devices.*]` builds the router; one device (or
+    `[serial]`) keeps the single Broker exactly as before.
+    """
+    if broker is not None:
+        return broker
+    if len(settings.effective_devices()) > 1:
+        return RoutedBroker(MultiDeviceRouter(settings, serial_enabled=serial_enabled))
+    return Broker(settings, serial_enabled=serial_enabled)
+
+
 def create_server(
     settings: Settings,
-    broker: Broker | None = None,
+    broker: Broker | RoutedBroker | None = None,
     *,
     serial_enabled: bool = False,
     require_auth: bool = False,
@@ -449,7 +465,7 @@ def create_server(
         key_registry_holder if key_registry_holder is not None else [None]
     )
     authenticator = RequestAuth(holder, registry_holder)
-    resident = broker or Broker(settings, serial_enabled=serial_enabled)
+    resident = resident_broker(settings, broker, serial_enabled=serial_enabled)
     resident.principal_valid = authenticator.principal_valid
     resident.principal_lineage = authenticator.same_owner
     runtime_path = settings.state_dir / "runtime-auth.json"
@@ -545,6 +561,7 @@ def create_server(
         read_only=read_only,
         mutating=mutating,
         destructive=execution,
+        router=resident.router if isinstance(resident, RoutedBroker) else None,
     )
     return server
 
@@ -566,7 +583,7 @@ def end_operator_streams(app: object) -> None:
 
 def create_app(
     settings: Settings,
-    broker: Broker | None = None,
+    broker: Broker | RoutedBroker | None = None,
     *,
     serial_enabled: bool = False,
     require_auth: bool = False,
@@ -580,7 +597,7 @@ def create_app(
         raise ValueError("tunnel_ingress_requires_authenticated_broker")
     holder: list[AuthState | None] = [auth]
     registry_holder: list[KeyRegistry | LiveKeyRegistry | None] = [None]
-    resident = broker or Broker(settings, serial_enabled=serial_enabled)
+    resident = resident_broker(settings, broker, serial_enabled=serial_enabled)
     server = create_server(
         settings,
         resident,
@@ -605,8 +622,12 @@ def create_app(
     )
     authenticator = RequestAuth(holder, registry_holder)
     diagnostics = HTTPDiagnostics()
+    # The operator API / Web Console serves one broker: the first registered device.
+    operator_resident = (
+        resident.router.default_broker if isinstance(resident, RoutedBroker) else resident
+    )
     operator_app = OperatorAPI(
-        app, resident, authenticator.authenticate, diagnostics=diagnostics.snapshot
+        app, operator_resident, authenticator.authenticate, diagnostics=diagnostics.snapshot
     )
     guarded = LoopbackOnly(
         operator_app,

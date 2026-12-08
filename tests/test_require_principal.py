@@ -92,18 +92,22 @@ SITES = {
         # owned check, and the source reauthorize callback.
         "prepare_body": [("control", False)] * 4 + [("control", True)],
         "execute_body": [("control", False)] * 2 + [("control", True)],  # execute_test
+        # view=devices lists registered devices (honours auth_required, like view=device).
+        "devices_body": [("read", True)],
+        # The registered tools only select the device broker (device_id) and delegate to
+        # these bodies, which keep every former call site.
         # view=job authenticates once; resume_work_session, list_apps (always) and
         # device_status (honours auth_required).
-        "status": [("read", False)] * 3 + [("read", True)],
+        "_status": [("read", False)] * 3 + [("read", True)],
         # read_logs (honours auth_required), read_device_logs, read_app_events.
         "_read_logs": [("read", False)] * 2 + [("read", True)],
-        "execute": [("control", False)] * 2,  # app_command, request_home_recovery
+        "_execute": [("control", False)] * 2,  # app_command, request_home_recovery
         # ticket, deferred, job lease, cancel_device_request, cancel_home_recovery and
         # cancel_job (profile always, device job honours auth_required).
-        "cancel": [("control", False)] * 6 + [("control", True)],
+        "_cancel": [("control", False)] * 6 + [("control", True)],
         # create_work_session, request_device, close_work_session (always); acquire,
         # renew and release (honour auth_required).
-        "session": [("control", False)] * 3 + [("control", True)] * 3,
+        "_session": [("control", False)] * 3 + [("control", True)] * 3,
     },
 }
 

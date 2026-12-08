@@ -354,8 +354,9 @@ def test_tools_list_grows_by_one_short_argument_only():
     tools = json.loads(snapshot.read_text(encoding="utf-8"))
     assert len(tools) == 6
     compact = len(json.dumps(tools, separators=(",", ":")))
-    # main was 16030 characters; the only addition is submit.variant.
-    assert compact - 16030 <= 190
+    # main was 16030 characters; submit.variant added at most 190 (16211). Multi-device
+    # routing then added one optional device_id per tool and view=devices (17574).
+    assert compact - 16030 <= 190 + 1400
     submit = next(tool for tool in tools if tool["name"] == "submit")
     schema = submit["inputSchema"]
     request = schema["$defs"][schema["properties"]["request"]["$ref"].rsplit("/", 1)[1]]

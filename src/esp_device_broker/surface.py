@@ -16,6 +16,7 @@ import asyncio
 import base64
 import json
 from collections.abc import Awaitable, Callable
+from contextlib import AbstractContextManager, nullcontext
 from enum import StrEnum
 from functools import partial
 from typing import Any, Literal, TypeVar, cast
@@ -64,13 +65,14 @@ from .models import (
     StrictModel,
     TestName,
 )
+from .multi_device import MultiDeviceRouter, selected_device
 from .public_errors import refusal
 from .public_reasons import public_broker_reason, public_reason
 from .source_preflight import settings_identity, source_inventory, source_usage
 from .source_resources import resource_report
 from .source_snapshot import SourceError
 
-TOOL_SET_VERSION = 3
+TOOL_SET_VERSION = 4
 
 # Plans of these tests overwrite device flash. Only the `flash` tool may queue them;
 # the broker derives this from the stored plan, never from the request.
@@ -92,6 +94,7 @@ class View(StrEnum):
     APPS = "apps"
     JOBS = "jobs"
     RECOVERY = "recovery"
+    DEVICES = "devices"
 
 
 class Stream(StrEnum):
@@ -154,8 +157,15 @@ KIND_TEST = {
 }
 
 
+_DEVICE_ID_DESCRIPTION = "Required with several devices (view=devices)."
+
+
 class StatusRequest(StrictModel):
     view: View = Field(description="What to read; each view lists its own arguments.")
+    device_id: Identifier | None = Field(
+        default=None,
+        description=_DEVICE_ID_DESCRIPTION + " Not for identity|devices.",
+    )
     project_id: Identifier | None = Field(default=None, description="view=source")
     job_id: Identifier | None = Field(
         default=None, description="view=job|capture; logs build|device|app"
@@ -194,7 +204,10 @@ class SubmitRequest(StrictModel):
     variant: BuildVariantName | None = Field(
         default=None, description="build; sdkconfig.variant.<name> in source"
     )
-    device_id: Identifier | None = Field(default=None, description="backup|flash|restore")
+    device_id: Identifier | None = Field(
+        default=None,
+        description=_DEVICE_ID_DESCRIPTION + " backup|flash|restore: flash device id.",
+    )
     build_job_id: Identifier | None = Field(default=None, description="flash")
     backup_job_id: Identifier | None = Field(default=None, description="flash|restore")
     lkg_receipt: Digest | None = Field(default=None, description="flash|restore")
@@ -216,6 +229,7 @@ class SubmitRequest(StrictModel):
 
 class ExecuteToolRequest(StrictModel):
     op: Op = Field(description="run: queue a non-flash plan; app_input; home_recovery.")
+    device_id: Identifier | None = Field(default=None, description=_DEVICE_ID_DESCRIPTION)
     plan_hash: Digest | None = Field(default=None, description="op=run")
     session: Capability | None = Field(default=None, description="op=run|app_input")
     job_id: Identifier | None = Field(default=None, description="app_input|home_recovery")
@@ -243,6 +257,7 @@ class ExecuteToolRequest(StrictModel):
 
 class FlashToolRequest(StrictModel):
     plan_hash: Digest = Field(description="Plan prepared with kind=flash or kind=restore.")
+    device_id: Identifier | None = Field(default=None, description=_DEVICE_ID_DESCRIPTION)
     session: Capability | None = Field(default=None, description="Live lease of the plan.")
     continues: bool | None = Field(
         default=None,
@@ -258,6 +273,7 @@ class FlashToolRequest(StrictModel):
 
 class CancelToolRequest(StrictModel):
     target: Target = Field(description="job or request.")
+    device_id: Identifier | None = Field(default=None, description=_DEVICE_ID_DESCRIPTION)
     job_id: Identifier | None = Field(default=None, description="target=job")
     session: Capability | None = Field(default=None, description="target=job (device job)")
     plan_hash: Digest | None = Field(
@@ -274,6 +290,7 @@ class CancelToolRequest(StrictModel):
 
 class SessionRequest(StrictModel):
     action: SessionAction = Field(description="open|request|renew|release|close.")
+    device_id: Identifier | None = Field(default=None, description=_DEVICE_ID_DESCRIPTION)
     owner: Origin | None = Field(default=None, description="open")
     ttl_seconds: int | None = Field(default=None, ge=1, le=86400, description="open")
     lease_seconds: int | None = Field(default=None, ge=1, le=300, description="open|request|renew")
@@ -311,7 +328,10 @@ def _check(
     required: set[str],
     optional: set[str],
 ) -> dict[str, Any] | None:
-    present = request.model_fields_set - {discriminator}
+    # device_id selects the device broker for every tool; it is checked by the router,
+    # not here, unless a rule names it as an operation argument (backup|flash|restore).
+    routing_only = {"device_id"} - required - optional
+    present = request.model_fields_set - {discriminator} - routing_only
     for name in sorted(required - present):
         return _refuse("argument_required", name)
     for name in sorted(present - required - optional):
@@ -387,7 +407,10 @@ STATUS_RULES: dict[View, tuple[set[str], set[str]]] = {
     View.APPS: (set(), set()),
     View.JOBS: (set(), {"cursor", "limit"}),
     View.RECOVERY: (set(), set()),
+    View.DEVICES: (set(), set()),
 }
+# Views that read no device broker state, or aggregate every device when none is named.
+_UNROUTED_VIEWS = {View.IDENTITY, View.DEVICES}
 JOBS_PAGE_DEFAULT = 20
 TEST_KIND = {test.value: kind.value for kind, test in KIND_TEST.items()}
 
@@ -501,10 +524,67 @@ def register_surface(
     read_only: ToolAnnotations,
     mutating: ToolAnnotations,
     destructive: ToolAnnotations,
+    router: MultiDeviceRouter | None = None,
 ) -> None:
     """Register the six tools. `require(ctx, scope, honor_auth_required=...)` is the only
-    principal/scope check; every body below leaves through `_result`/`refusal`."""
+    principal/scope check; every body below leaves through `_result`/`refusal`.
+
+    With `router` (several registered devices) `resident` is a `RoutedBroker`: each tool
+    call selects one device broker from its explicit `device_id` before any other work.
+    """
     identifier = TypeAdapter(Identifier)
+
+    def pick(device_id: str | None) -> tuple[dict[str, Any] | None, Any]:
+        """(refusal, device broker to select). Single-device mode selects nothing."""
+        if router is None:
+            own = getattr(resident, "device_id", None)
+            if device_id is not None and device_id != own:
+                return _refuse("unknown_device", "device_id"), None
+            return None, None
+        if device_id is None:
+            return (
+                _refuse("device_id_required", "device_id", devices=",".join(router.device_ids)),
+                None,
+            )
+        broker = router.brokers.get(device_id)
+        if broker is None:
+            return _refuse("unknown_device", "device_id"), None
+        return None, broker
+
+    def routed(broker: Any) -> AbstractContextManager[Any]:
+        return selected_device(broker) if broker is not None else nullcontext()
+
+    def devices_body(ctx: Context[Any, Any]) -> dict[str, Any]:
+        """Every registered device with its USB presence; never opens a port."""
+
+        def devices() -> dict[str, Any]:
+            require(ctx, "read", honor_auth_required=True)
+            if router is not None:
+                listed = dict(router.devices_status())
+                listed.pop("ok", None)
+                return listed
+            device_id = getattr(resident, "device_id", "default")
+            registration = resident.settings.effective_devices().get(device_id)
+            connection = cast(dict[str, Any], resident.status()).get("connection") or {}
+            return {
+                "device_count": 1,
+                "devices": {
+                    device_id: {
+                        "device_id": device_id,
+                        "role": registration.role if registration else "board",
+                        "target": registration.target
+                        if registration
+                        else resident.settings.backend,
+                        "protocol": registration.protocol
+                        if registration
+                        else resident.settings.backend,
+                        "description": registration.description if registration else "",
+                        "usb_presence": connection.get("usb_presence", resident.settings.backend),
+                    }
+                },
+            }
+
+        return _result(devices)
 
     def registered_ids(registrations: dict[str, Any]) -> list[str]:
         ids = []
@@ -939,10 +1019,25 @@ def register_surface(
 
     # --- the six tools -----------------------------------------------------------------
 
+    def all_targets(ctx: Context[Any, Any]) -> dict[str, Any]:
+        """view=targets without device_id on several devices: every device's flash targets."""
+        assert router is not None
+        merged: dict[str, Any] = {"ok": True, "build_projects": [], "flash_devices": []}
+        for broker in router.brokers.values():
+            with selected_device(broker):
+                body = targets_body(ctx)
+            if not body.get("ok"):
+                return body
+            merged["build_projects"] = body["build_projects"]
+            merged["flash_devices"].extend(body["flash_devices"])
+        return merged
+
     @server.tool(annotations=read_only)
     async def status(request: StatusRequest, ctx: Context[Any, Any]) -> CallToolResult:
         """Read broker, job, log or session state. view selects what; no side effects.
 
+        view=devices lists every registered device_id with its USB presence; with
+        several devices, name one in device_id for the other views (except identity).
         Any read-scoped caller can read any job (job, logs, capture), whoever
         started it; owned_by_caller says whether it is yours. Changes stay owner-only.
         view=job adds `chain` for your own chained jobs, like git log from that job:
@@ -958,7 +1053,22 @@ def register_surface(
         refused = _check(request, "view", required, optional)
         if refused is not None:
             return _wrap(refused)
+        if request.view in _UNROUTED_VIEWS:
+            if request.device_id is not None:
+                return _wrap(_refuse("argument_not_allowed", "device_id"))
+            return await _status(request, ctx)
+        if request.view is View.TARGETS and router is not None and request.device_id is None:
+            return _wrap(all_targets(ctx))
+        refused, broker = pick(request.device_id)
+        if refused is not None:
+            return _wrap(refused)
+        with routed(broker):
+            return await _status(request, ctx)
+
+    async def _status(request: StatusRequest, ctx: Context[Any, Any]) -> CallToolResult:
         view = request.view
+        if view is View.DEVICES:
+            return _wrap(devices_body(ctx))
         if view is View.IDENTITY:
             body = identity_body(ctx)
             if body.get("ok"):
@@ -1137,8 +1247,24 @@ def register_surface(
         """Prepare an immutable plan for one operation (kind). Nothing is queued.
 
         Device kinds need a live session lease. Queue the plan with the tool named
-        in execute_tool: flash for flash and restore, otherwise execute.
+        in execute_tool: flash for flash and restore, otherwise execute. With several
+        devices, device_id names the device (build where you will flash).
         """
+        required, optional = SUBMIT_RULES[request.kind]
+        names_flash_device = "device_id" in required | optional
+        if router is None and names_flash_device:
+            # Single device: device_id keeps its legacy meaning, the flash registration.
+            broker = None
+        else:
+            refused, broker = pick(request.device_id)
+            if refused is not None:
+                return refused
+        with routed(broker):
+            return await _submit(request, ctx, keep_device_id=names_flash_device)
+
+    async def _submit(
+        request: SubmitRequest, ctx: Context[Any, Any], *, keep_device_id: bool
+    ) -> dict[str, Any]:
         required, optional = SUBMIT_RULES[request.kind]
         if "after" in request.model_fields_set:
             if request.kind is Kind.BUILD:
@@ -1159,8 +1285,9 @@ def register_surface(
         ):
             return _refuse("argument_conflict", "lkg_receipt")
         test = KIND_TEST[request.kind]
+        dropped = {"kind"} if keep_device_id else {"kind", "device_id"}
         fields = {
-            name: getattr(request, name) for name in request.model_fields_set if name != "kind"
+            name: getattr(request, name) for name in request.model_fields_set if name not in dropped
         }
         model, error = _convert(lambda: PrepareRequest(test=test, **fields))
         if error is not None:
@@ -1176,6 +1303,13 @@ def register_surface(
 
         Plans of kind flash and restore are refused here; use the flash tool.
         """
+        refused, broker = pick(request.device_id)
+        if refused is not None:
+            return refused
+        with routed(broker):
+            return await _execute(request, ctx)
+
+    async def _execute(request: ExecuteToolRequest, ctx: Context[Any, Any]) -> dict[str, Any]:
         required, optional = EXECUTE_RULES[request.op]
         refused = _check(request, "op", required, optional)
         if refused is not None:
@@ -1232,6 +1366,13 @@ def register_surface(
 
         Plans of any other kind are refused here; use the execute tool.
         """
+        refused, broker = pick(request.device_id)
+        if refused is not None:
+            return refused
+        with routed(broker):
+            return await _flash(request, ctx)
+
+    async def _flash(request: FlashToolRequest, ctx: Context[Any, Any]) -> dict[str, Any]:
         if auth_required:
             wrong = wrong_tool(request.plan_hash, request.session, ctx, "flash")
             if wrong is not None:
@@ -1243,6 +1384,13 @@ def register_surface(
     @server.tool(annotations=mutating)
     async def cancel(request: CancelToolRequest, ctx: Context[Any, Any]) -> dict[str, Any]:
         """Cancel a job (target=job) or a waiting device request (target=request)."""
+        refused, broker = pick(request.device_id)
+        if refused is not None:
+            return refused
+        with routed(broker):
+            return await _cancel(request, ctx)
+
+    async def _cancel(request: CancelToolRequest, ctx: Context[Any, Any]) -> dict[str, Any]:
         required, optional = CANCEL_RULES[request.target]
         refused = _check(request, "target", required, optional)
         if refused is not None:
@@ -1360,7 +1508,15 @@ def register_surface(
         open without lease_seconds creates a work session. open with lease_seconds
         and wait_seconds=0 (or omitted) reserves the device at once or fails with
         device_busy; wait_seconds>=1 creates a work session and queues for the device.
+        With several devices, sessions and leases belong to the device named in device_id.
         """
+        refused, broker = pick(request.device_id)
+        if refused is not None:
+            return refused
+        with routed(broker):
+            return await _session(request, ctx)
+
+    async def _session(request: SessionRequest, ctx: Context[Any, Any]) -> dict[str, Any]:
         required, optional = SESSION_RULES[request.action]
         refused = _check(request, "action", required, optional)
         if refused is not None:

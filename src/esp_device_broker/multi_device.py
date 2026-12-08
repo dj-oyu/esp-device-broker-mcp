@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
 
@@ -54,15 +56,28 @@ class MultiDeviceRouter:
             return
 
         multi = len(self.registrations) > 1
-        for device_id, reg in self.registrations.items():
+        for index, (device_id, reg) in enumerate(self.registrations.items()):
+            # The first registered device keeps the root state directory, so the device a
+            # single-device broker served before keeps its jobs, LKG and backups visible.
+            # Every other device gets its own subdirectory; nothing is moved or migrated.
             dev_state_dir = (
-                settings.state_dir / "devices" / device_id if multi else settings.state_dir
+                settings.state_dir / "devices" / device_id
+                if multi and index > 0
+                else settings.state_dir
             )
+            # A device's broker only sees the flash registration that names this same
+            # device and selector, so a flash plan can never open another device's port.
+            dev_flash = {
+                key: value
+                for key, value in settings.flash_devices.items()
+                if not multi or (key == device_id and value.selector == reg.selector)
+            }
             dev_settings = settings.model_copy(
                 update={
                     "serial": reg.to_serial_settings() if settings.backend == "serial" else None,
                     "devices": {},
                     "state_dir": dev_state_dir,
+                    "flash_devices": dev_flash,
                 }
             )
             dev_lock = (
@@ -92,6 +107,11 @@ class MultiDeviceRouter:
     @property
     def device_ids(self) -> tuple[str, ...]:
         return tuple(self.brokers)
+
+    @property
+    def default_broker(self) -> Broker:
+        """The first registered device's broker (operator API / Web Console view)."""
+        return next(iter(self.brokers.values()))
 
     def resolve_device(self, device_id: str | None = None) -> tuple[str, Broker]:
         if device_id is None:
@@ -172,3 +192,53 @@ class MultiDeviceRouter:
             "device_count": len(items),
             "devices": items,
         }
+
+
+# The device broker selected for the current MCP tool call. Set by the surface once per
+# call from its explicit `device_id`; asyncio tasks and `asyncio.to_thread` copy it.
+_selected: ContextVar[Broker | None] = ContextVar("esp_broker_selected_device", default=None)
+
+
+@contextmanager
+def selected_device(broker: Broker) -> Iterator[Broker]:
+    token = _selected.set(broker)
+    try:
+        yield broker
+    finally:
+        _selected.reset(token)
+
+
+class RoutedBroker:
+    """The surface's `resident` when several devices are registered.
+
+    Reads and calls go to the broker selected for this tool call; there is no implicit
+    default, so an unselected access fails with `device_id_required`. Attributes the
+    server installs (principal checks) are set on every device broker. Lifecycle is the
+    router's: every device broker starts and closes together.
+    """
+
+    def __init__(self, router: MultiDeviceRouter) -> None:
+        object.__setattr__(self, "_router", router)
+
+    @property
+    def router(self) -> MultiDeviceRouter:
+        return self._router  # type: ignore[no-any-return]
+
+    def _target(self) -> Broker:
+        broker = _selected.get()
+        if broker is None:
+            raise BrokerError("device_id_required")
+        return broker
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._target(), name)
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        for broker in self.router.brokers.values():
+            setattr(broker, name, value)
+
+    async def start(self) -> None:
+        await self.router.start()
+
+    async def close(self) -> None:
+        await self.router.close()

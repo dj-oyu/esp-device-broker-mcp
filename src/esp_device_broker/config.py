@@ -187,6 +187,13 @@ class Settings(BaseModel):
                 if key in seen:
                     raise ValueError("duplicate_device_selector")
                 seen.add(key)
+        if len(self.devices) > 1:
+            # With several devices each flash registration must name one of them by id and
+            # carry the same selector, so it is served by that device's broker only.
+            for flash_id, flash in self.flash_devices.items():
+                device = self.devices.get(flash_id)
+                if device is None or device.selector != flash.selector:
+                    raise ValueError("flash_device_must_match_registered_device")
         return self
 
     def effective_devices(self) -> dict[str, DeviceRegistration]:
