@@ -24,6 +24,9 @@ def _make_fake_env(tmp_path: Path) -> dict[str, str]:
     bin_dir.mkdir()
     (bin_dir / "node.exe").write_bytes(b"node")
     (bin_dir / "git.exe").write_bytes(b"git")
+    # shutil.which needs the executable bit on POSIX.
+    (bin_dir / "node.exe").chmod(0o755)
+    (bin_dir / "git.exe").chmod(0o755)
 
     return {
         "ESP_HOME": str(esp_home),
@@ -116,7 +119,6 @@ def test_wizard_interactive_with_build_and_flash_device(tmp_path: Path):
             str(proj_dir),  # project dir
             "",  # trusted_profile (auto-detected)
             "",  # build_root
-            "",  # expected_idf (6.0.2)
             "",  # target (esp32s3)
             "",  # node_exe (auto-detected)
             "",  # git_exe (auto-detected)
@@ -142,7 +144,7 @@ def test_wizard_interactive_with_build_and_flash_device(tmp_path: Path):
     settings = load_settings(out)
     assert "cardputer" in settings.build_projects
     bp = settings.build_projects["cardputer"]
-    assert bp.expected_idf == "6.0.2"
+    assert bp.expected_idf == "6.0.1"
     assert bp.node_tool is not None and bp.node_tool.executable.name == "node.exe"
     assert bp.git_tool is not None and bp.git_tool.executable.name == "git.exe"
 
