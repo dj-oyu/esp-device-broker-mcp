@@ -58,7 +58,7 @@ def refuses(exe: Path, command: str, config: Path, folder: Path, env: dict[str, 
     )
     if result.returncode != 1:
         raise RuntimeError(f"packaged_{command}_check_failed")
-    return result.stdout
+    return result.stderr
 
 
 def event_text(output: str) -> str:
@@ -101,7 +101,15 @@ def smoke(archive: Path, ref: str, commit: str) -> None:
         env["BROKER_LOCAL_TOKEN"] = secrets.token_hex(32)
         env["BROKER_REMOTE_TOKEN"] = secrets.token_hex(32)
         process = subprocess.Popen(
-            [str(exe), "--auth-source", "environment", "serve", "--config", str(config)],
+            [
+                str(exe),
+                "--auth-source",
+                "environment",
+                "serve",
+                "--require-auth",
+                "--config",
+                str(config),
+            ],
             cwd=folder,
             env=env,
             stdout=subprocess.DEVNULL,

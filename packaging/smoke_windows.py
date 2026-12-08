@@ -184,13 +184,13 @@ def smoke(archive: Path, ref: str, commit: str) -> None:
             [str(exe), "webui", "--config", str(config)], cwd=folder, env=env,
             capture_output=True, text=True, timeout=45, check=False,
         )
-        if webui.returncode != 1 or event_text(webui.stdout) != "webui_config_missing\n":
+        if webui.returncode != 1 or event_text(webui.stderr) != "webui_config_missing\n":
             raise RuntimeError("packaged_webui_check_failed")
         env["LOCALAPPDATA"] = private_state
         env["BROKER_LOCAL_TOKEN"] = secrets.token_hex(32)
         env["BROKER_REMOTE_TOKEN"] = secrets.token_hex(32)
         process = subprocess.Popen(
-            [str(exe), "--auth-source", "environment", "serve",
+            [str(exe), "--auth-source", "environment", "serve", "--require-auth",
              "--config", str(config)], cwd=folder, env=env,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         )
