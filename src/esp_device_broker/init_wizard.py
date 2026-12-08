@@ -540,9 +540,8 @@ def run_wizard(
             yes=yes,
             input_fn=input_fn,
         )
-        expected_idf = _ask(
-            "ESP-IDF version label", detected.idf_version, yes=yes, input_fn=input_fn
-        )
+        # ESP-IDF is fixed at 6.0.1; a detected other version is only reported.
+        expected_idf = "6.0.1"
         target_chip = _ask("Target chip", "esp32s3", yes=yes, input_fn=input_fn)
         node_str = _ask(
             "node.exe path (optional)", str(detected.node_exe or ""), yes=yes, input_fn=input_fn

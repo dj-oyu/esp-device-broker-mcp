@@ -9,13 +9,13 @@ import asyncio
 import os
 from uuid import uuid4
 
-from cardputer_mcp.app_client import AppClientError, AppSessionClient
-from cardputer_mcp.app_models import AppSessionOptions
-from cardputer_mcp.client import call, connect
+from esp_device_broker.app_client import AppClientError, AppSessionClient
+from esp_device_broker.app_models import AppSessionOptions
+from esp_device_broker.client import call, connect
 
 
 async def run(url: str, app_id: str) -> None:
-    async with connect(url, os.environ.get("CARDPUTER_KEY")) as connection:
+    async with connect(url, os.environ.get("MCP_AUTH_TOKEN")) as connection:
         lease = await call(
             connection, "acquire_session", {"owner": "local_cli", "lease_seconds": 60}
         )

@@ -12,6 +12,7 @@ KEY = "cpk_" + "a" * 32 + "." + "b" * 64
 def test_prepare_loads_minimal_webui_config(tmp_path: Path):
     env_file = tmp_path / "webui.env"
     env_file.write_text(f"MCP_AUTH_TOKEN={KEY}\n", encoding="utf-8")
+    env_file.chmod(0o600)
     cfg_file = tmp_path / "broker.toml"
     cfg_file.write_text(
         'backend = "mock"\nport = 8765\n\n[webui]\nmode = "local"\n'
@@ -27,6 +28,7 @@ def test_prepare_loads_minimal_webui_config(tmp_path: Path):
 def test_prepare_rejects_port_conflict(tmp_path: Path):
     env_file = tmp_path / "webui.env"
     env_file.write_text(f"MCP_AUTH_TOKEN={KEY}\n", encoding="utf-8")
+    env_file.chmod(0o600)
     cfg_file = tmp_path / "broker.toml"
     cfg_file.write_text(
         'backend = "mock"\nport = 8765\n\n[webui]\nmode = "local"\n'

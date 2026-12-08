@@ -2,10 +2,10 @@
   "mcpServers": {
     "device-broker": {
       "type": "stdio",
-      "command": "C:\\Tools\\cardputer-device-mcp\\.venv\\Scripts\\python.exe",
+      "command": "C:\\Tools\\esp-device-broker-mcp\\.venv\\Scripts\\python.exe",
       "args": [
         "-m",
-        "cardputer_mcp.cli",
+        "esp_device_broker.cli",
         "stdio",
         "--env-file",
         "C:\\Users\\YOUR_NAME\\AppData\\Local\\DeviceBroker\\local-client.env"
