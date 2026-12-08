@@ -66,14 +66,21 @@ def run(config: Path) -> int:
         return 1
 
     base_url = f"http://127.0.0.1:{prepared.settings.port}"
-    reader = BrokerReader(base_url, prepared.broker.token)
+
+    async def _preflight() -> None:
+        probe_reader = BrokerReader(base_url, prepared.broker.token)
+        try:
+            await check_broker_key(probe_reader)
+        finally:
+            await probe_reader.aclose()
+
     try:
-        asyncio.run(check_broker_key(reader))
+        asyncio.run(_preflight())
     except LaunchError as error:
-        asyncio.run(reader.aclose())
         print(str(error), file=sys.stderr)
         return 1
 
+    reader = BrokerReader(base_url, prepared.broker.token)
     app, _ = create_webui_app(prepared.webui, reader)
     print(f"webui_local_listening http://127.0.0.1:{prepared.webui.port}")
 
