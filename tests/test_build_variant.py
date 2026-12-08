@@ -356,7 +356,8 @@ def test_tools_list_grows_by_one_short_argument_only():
     compact = len(json.dumps(tools, separators=(",", ":")))
     # main was 16030 characters; submit.variant added at most 190 (16211). Multi-device
     # routing then added one optional device_id per tool and view=devices (17574).
-    assert compact - 16030 <= 190 + 1400
+    # submit.build_preset and submit.build_args then added 472 (18046).
+    assert compact - 16030 <= 190 + 1400 + 480
     submit = next(tool for tool in tools if tool["name"] == "submit")
     schema = submit["inputSchema"]
     request = schema["$defs"][schema["properties"]["request"]["$ref"].rsplit("/", 1)[1]]
@@ -378,6 +379,8 @@ def test_registration_digest_inputs_are_unchanged():
         "source_repository",
         "expected_idf",
         "target",
+        # Build presets (test_build_options.py); excluded from the digest when absent.
+        "builds",
     ]
     if os.name == "nt":
         from esp_device_broker.registration_digest import project_digest, project_digests

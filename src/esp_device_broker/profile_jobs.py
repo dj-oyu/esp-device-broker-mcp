@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
+from . import build_options
 from .broker import BrokerError, digest_plan
 from .build_artifacts import has_legacy_diagnostic
 from .build_locations import BuildLocationError
@@ -212,6 +213,7 @@ class ProfileJobs:
                 principal,
                 request.source_receipt,
                 request.variant,
+                **build_options.request_kwargs(request),
             )
             storage = broker.firmware_build.storage(request.project_id)
         plan = dict(
@@ -412,6 +414,8 @@ class ProfileJobs:
                     test=TestName.BUILD,
                     project_id=plan["project_id"],
                     source_receipt=receipt,
+                    # The options the child was submitted with, not today's default.
+                    **build_options.plan_kwargs(plan),
                 ),
                 str(row["principal_id"]),
                 str(row["origin"]),

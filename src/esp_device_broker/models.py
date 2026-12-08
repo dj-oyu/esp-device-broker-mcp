@@ -7,6 +7,9 @@ from .app_models import AppSessionOptions
 
 Identifier = Annotated[str, Field(pattern=r"^[a-zA-Z0-9_-]{1,64}$")]
 BuildVariantName = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,24}$")]
+BuildPresetName = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{1,32}$")]
+# One idf.py option token; build_options checks the grammar and every path.
+BuildArgument = Annotated[str, Field(min_length=1, max_length=512)]
 Capability = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
 Digest = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
 
@@ -151,6 +154,12 @@ class PrepareRequest(StrictModel):
     source_commit: str | None = Field(default=None, pattern=r"^[a-f0-9]{40}$")
     source_receipt: Digest | None = None
     variant: BuildVariantName | None = Field(default=None, exclude_if=lambda value: value is None)
+    build_preset: BuildPresetName | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    build_args: list[BuildArgument] | None = Field(
+        default=None, max_length=16, exclude_if=lambda value: value is None
+    )
     after: str | None = Field(
         default=None,
         pattern=r"^[0-9A-HJKMNP-TV-Z]{8}$",
@@ -202,6 +211,12 @@ class PrepareRequest(StrictModel):
             or self.source_receipt is None
         ):
             raise ValueError("build_variant_requires_source_build")
+        if (self.build_preset is not None or self.build_args is not None) and (
+            self.test != TestName.BUILD or self.project_id is None
+        ):
+            raise ValueError("build_options_only_for_registered_build")
+        if self.build_preset is not None and self.build_args is not None:
+            raise ValueError("build_args_invalid")
         if self.test not in FLASH_TESTS:
             if any(
                 value is not None

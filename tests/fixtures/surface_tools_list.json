@@ -425,6 +425,25 @@
               "description": "flash|restore",
               "title": "Backup Job Id"
             },
+            "build_args": {
+              "anyOf": [
+                {
+                  "items": {
+                    "maxLength": 512,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "maxItems": 16,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "build, instead of a preset: idf.py options, only -C <dir> and -D NAME=VALUE",
+              "title": "Build Args"
+            },
             "build_job_id": {
               "anyOf": [
                 {
@@ -438,6 +457,20 @@
               "default": null,
               "description": "flash",
               "title": "Build Job Id"
+            },
+            "build_preset": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Za-z0-9_-]{1,32}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "build: registered preset (status view=targets); omitted: the first",
+              "title": "Build Preset"
             },
             "device_id": {
               "anyOf": [

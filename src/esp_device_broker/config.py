@@ -7,6 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from . import build_options
 from .flash_models import FlashDevice
 from .models import Digest
 from .ports import DeviceSelector
@@ -116,6 +117,20 @@ class SourceRepository(BaseModel):
         return value
 
 
+class BuildPreset(BaseModel):
+    """A named idf.py option list (build_options grammar); the first is the default."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    args: list[str] = Field(min_length=2, max_length=build_options.MAX_ARGS)
+    description: str = Field(default="", max_length=200)
+
+    @field_validator("args")
+    @classmethod
+    def option_grammar(cls, value: list[str]) -> list[str]:
+        build_options.parse(value)
+        return value
+
+
 class BuildProject(BaseModel):
     """Trusted local registration, never supplied as an MCP pathname."""
 
@@ -130,6 +145,14 @@ class BuildProject(BaseModel):
     source_repository: SourceRepository | None = None
     expected_idf: str = Field(default="6.0.1", min_length=1, max_length=32)
     target: str = Field(default="esp32s3", pattern=r"^[a-z0-9_-]{2,32}$")
+    builds: dict[str, BuildPreset] = Field(default_factory=dict, max_length=16)
+
+    @field_validator("builds")
+    @classmethod
+    def preset_names(cls, value: dict[str, BuildPreset]) -> dict[str, BuildPreset]:
+        if not all(build_options.preset_ok(name) for name in value):
+            raise ValueError("build_preset_name_invalid")
+        return value
 
     @field_validator("build_root")
     @classmethod

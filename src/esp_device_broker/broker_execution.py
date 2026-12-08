@@ -6,6 +6,7 @@ from contextlib import AbstractContextManager, nullcontext
 from functools import partial
 from typing import Any
 
+from . import build_options
 from .broker_types import (
     BrokerError,
     ExecutionIntent,
@@ -374,6 +375,7 @@ class BrokerExecutionMixin:
                     session.principal_id or "",
                     request.source_receipt,
                     request.variant,
+                    **build_options.request_kwargs(request),
                 )
                 storage = self.firmware_build.storage(request.project_id or "")
             else:

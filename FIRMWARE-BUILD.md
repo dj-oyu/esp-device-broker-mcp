@@ -544,6 +544,62 @@ compatibility. Verification here uses synthetic sources and a fake IDF; it does
 not prove that a real IDF 6.0.1 merges the seeded `sdkconfig` with
 `sdkconfig.defaults` as intended or that the built firmware behaves differently.
 
+## Build presets and idf.py options
+
+A repository can hold several IDF projects, or one project built with layered
+`sdkconfig.defaults` files (for example real hardware and an emulator). The
+registered project directory can then be the repository root, and the project
+lists named presets in the private TOML (placeholders):
+
+```toml
+[build_projects.robot]
+project_dir = 'C:\example\robot'
+trusted_profile = 'C:\example\trusted-idf-export.ps1'
+[build_projects.robot.builds.hw]          # the first preset is the default
+args = ['-C', 'firmware/app', '-D', 'SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.hw']
+description = 'Real hardware'
+[build_projects.robot.builds.emu]
+args = ['-C', 'firmware/app', '-D', 'SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.defaults.emu']
+description = 'Emulator'
+```
+
+`status(view=targets)` lists each project's presets with their options and which
+one is the default, so a caller without other context can build the default.
+`submit(kind="build", project_id=...)` uses the default preset; `build_preset`
+selects another; `build_args` gives the options directly instead (not with
+`build_preset`). A project without presets builds exactly as before.
+
+Grammar (anything else is `build_args_invalid`): at most 16 tokens, only
+`-C <dir>` (once) and `-D NAME=VALUE` as two tokens. Paths are relative,
+`/`-separated segments of `[A-Za-z0-9_.-]`, never `.`/`..`. `-D
+SDKCONFIG_DEFAULTS=<file>;...` (at most 8 files) names files relative to the `-C`
+directory. Any other `-D` value is limited to `[A-Za-z0-9_.,:+=@ -]` (no paths),
+and names starting with `CMAKE_`, `IDF_`, `ESP_`, `CCACHE`, `PYTHON`,
+`SDKCONFIG`, `COMPONENT`, `EXTRA_COMPONENT`, `TOOLCHAIN` or `PROJECT_` are
+refused: they select tools, include files, the SDK or the generated
+configuration, so a value could run a program or read build code from outside
+the project. No subcommand, port or other option is accepted; the broker adds
+`build` itself. Every path must exist inside the registered directory (or the
+receipt-verified source) without a link or junction, else
+`build_args_path_not_found`; an unknown preset is `build_preset_unknown`.
+
+With options, the broker also passes `-D SDKCONFIG=<isolated output>/sdkconfig`,
+so the project's own `sdkconfig` is neither read nor written, and the options
+(with absolute, checked paths) come before `build`. The options and the preset
+name are bound into the plan (`build_args`, `build_preset`, `argv_template`) and
+the fingerprint, so different presets never share a build slot; a preset changed
+after prepare is `build_inputs_changed`. Presets are part of the registration
+digest only when present, so existing registrations keep their digest.
+
+Input fingerprint of a local checkout built with options: Git metadata at any
+depth, `managed_components` (fixed by the hashed `dependencies.lock`) and CMake
+build directories (a `CMakeCache.txt` at their root; IDF builds into the broker's
+`-B` directory and never reads them) are skipped, and the bound is 200,000
+files / 1 GiB. Everything else under the registered directory, including
+components outside the `-C` directory, stays bound. A local build still uses
+what the checkout holds, including dependencies an earlier `fetch` script or the
+IDF component manager placed there.
+
 ## Removed diagnostic build options
 
 The `derby_detail_mode` and `derby_dma_mode` build options, the fixed diagnostic

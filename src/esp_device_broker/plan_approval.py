@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
 
-from . import build_variant
+from . import build_options, build_variant
 from .broker import Broker, BrokerError, Session, digest_plan
 from .models import FLASH_TESTS, TestName
 
@@ -187,6 +187,8 @@ class PlanApprovals:
                 expected_keys |= {"build_variant", "build_variant_sha256"}
                 if build_variant.identity(plan) is None or "source_receipt" not in plan:
                     raise ValueError
+            options = build_options.validate_plan(plan)
+            expected_keys |= {key for key in ("build_args", "build_preset") if key in plan}
             if (
                 backend not in ("mock", "serial")
                 or plan.get("device")
@@ -211,9 +213,10 @@ class PlanApprovals:
                     "fingerprint-build-directory",
                     *(
                         ["-D", "SDKCONFIG=build-output-sdkconfig"]
-                        if "source_receipt" in plan
+                        if "source_receipt" in plan or options
                         else []
                     ),
+                    *options,
                     "build",
                 ]
             ):
@@ -484,6 +487,7 @@ class PlanApprovals:
                         lease.principal_id or "",
                         plan.get("source_receipt"),
                         **build_variant.plan_kwargs(plan),
+                        **build_options.plan_kwargs(plan),
                     )
                 else:
                     details = self.broker.backend.prepare(TestName(plan["test"]))

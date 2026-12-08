@@ -24,7 +24,12 @@ def source_digest(registration: Any, *, legacy: bool = False) -> str:
 
 
 def project_digest(project: Any) -> str:
-    return _sha(project.model_dump_json(exclude=PROJECT_EXCLUDE))
+    exclude = dict(PROJECT_EXCLUDE)
+    # Build presets are executed options, so they are bound; a project without
+    # presets keeps the digest it had before presets existed.
+    if not getattr(project, "builds", None):
+        exclude["builds"] = True
+    return _sha(project.model_dump_json(exclude=exclude))
 
 
 def project_digests(project: Any) -> frozenset[str]:

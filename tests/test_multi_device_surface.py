@@ -174,7 +174,7 @@ async def test_device_tools_need_an_explicit_known_device(tmp_path: Path):
     assert unknown == {"ok": False, "error": "unknown_device", "field": "device_id"}
     assert session["error"] == "device_id_required"
     assert chosen["ok"] and chosen["backend"] == "serial"
-    assert identity["ok"] and identity["tool_set_version"] == 4
+    assert identity["ok"] and identity["tool_set_version"] == 5
 
 
 async def test_each_device_has_its_own_lease(tmp_path: Path):

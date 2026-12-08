@@ -11,10 +11,11 @@ import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import partial
+from os import walk
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from . import build_variant
+from . import build_options, build_variant
 from .authority_timing import AUTHORITY_CHECK_SECONDS
 from .build_artifacts import BuildArtifacts, has_legacy_diagnostic, manifest_digest
 from .build_ccache import CONTRACT as CCACHE_CONTRACT
@@ -310,10 +311,50 @@ def parse_profile(text: str) -> dict[str, str]:
     return result
 
 
-def source_fingerprint(directory: Path, *, excluded_roots: tuple[Path, ...] = ()) -> str:
+GENERATED_LIMITS = (200000, 1 << 30)
+
+
+def _generated_tree(directory: Path, excluded_roots: tuple[Path, ...]) -> list[Path]:
+    """Paths of a local checkout built with registered/caller options.
+
+    Such a checkout usually holds several IDF projects and their earlier build
+    output. Besides broker output roots, Git metadata (at any depth),
+    ``managed_components`` (fixed by the hashed ``dependencies.lock``) and CMake
+    build directories (a ``CMakeCache.txt`` at their root; ``-B`` points elsewhere,
+    so IDF never reads them) are not build input and are skipped.
+    """
+    paths: list[Path] = []
+    for current, names, files in walk(directory):
+        base = Path(current)
+        kept = []
+        for name in names:
+            child = base / name
+            if child.is_symlink():
+                raise ValueError("linked_project_not_supported")
+            if (
+                name in (".git", "managed_components")
+                or (child / "CMakeCache.txt").is_file()
+                or any(child == output or child.is_relative_to(output) for output in excluded_roots)
+            ):
+                continue
+            kept.append(name)
+        names[:] = kept
+        paths.extend(base / name for name in files if name != ".git")
+    return sorted(paths)
+
+
+def source_fingerprint(
+    directory: Path, *, excluded_roots: tuple[Path, ...] = (), skip_generated: bool = False
+) -> str:
     digest = hashlib.sha256()
     count = total = 0
-    for path in sorted(directory.rglob("*")):
+    max_count, max_total = GENERATED_LIMITS if skip_generated else (100000, 268435456)
+    paths = (
+        _generated_tree(directory, excluded_roots)
+        if skip_generated
+        else sorted(directory.rglob("*"))
+    )
+    for path in paths:
         relative = path.relative_to(directory)
         # Only repository metadata and explicitly identified broker output roots
         # are excluded. A source component named build-helper is still executable input.
@@ -327,7 +368,7 @@ def source_fingerprint(directory: Path, *, excluded_roots: tuple[Path, ...] = ()
             continue
         count += 1
         total += path.stat().st_size
-        if count > 100000 or total > 268435456:
+        if count > max_count or total > max_total:
             raise ValueError("project_snapshot_limit")
         digest.update(relative.as_posix().encode() + b"\0")
         digest.update(bytes.fromhex(hash_file(path)))
@@ -428,18 +469,30 @@ class FirmwareBuild:
         principal: str,
         source_receipt: str | None = None,
         variant: str | None = None,
+        build_preset: str | None = None,
+        build_args: list[str] | None = None,
     ) -> dict[str, Any]:
         if variant is not None and source_receipt is None:
             raise ValueError(build_variant.REQUIRES_SOURCE)
         project, provenance = self._project(project_id, principal, source_receipt)
         # Bound only when named; an absent variant leaves every hash below unchanged.
         selection = build_variant.bind(project.project_dir, variant) if variant is not None else {}
+        preset, options = build_options.select(
+            getattr(project, "builds", {}) or {}, build_preset, build_args
+        )
         if hasattr(self.settings, "state_dir") and project.project_dir.resolve().is_relative_to(
             self.settings.state_dir.resolve()
         ):
             raise ValueError("project_must_not_be_inside_broker_state")
-        if not (project.project_dir / "CMakeLists.txt").is_file():
+        idf_project = (
+            build_options.resolve(project.project_dir, options)[0]
+            if options
+            else project.project_dir
+        )
+        if not (idf_project / "CMakeLists.txt").is_file():
             raise ValueError("idf_project_required")
+        # Absent options leave every hash and plan key below unchanged.
+        option_keys = build_options.plan_keys(getattr(project, "builds", {}) or {}, preset, options)
         registered_tools = self._registered_tools(project)
         build_root = getattr(project, "build_root", None)
         if build_root is not None:
@@ -463,9 +516,11 @@ class FirmwareBuild:
                         excluded_roots=(self.settings.state_dir.resolve(),)
                         if hasattr(self.settings, "state_dir")
                         else (),
+                        skip_generated=bool(options) and provenance is None,
                     ),
                     "project_id": project_id,
                     **selection,
+                    **({"build_args": options} if options else {}),
                     **({"source_receipt": source_receipt} if source_receipt is not None else {}),
                     "canonical_project": str(project.project_dir.resolve(strict=True)).casefold(),
                     "profile": hash_file(project.trusted_profile),
@@ -495,6 +550,7 @@ class FirmwareBuild:
         return dict(
             project_id=project_id,
             **selection,
+            **option_keys,
             **(
                 {"source_receipt": source_receipt, "source_provenance": provenance}
                 if provenance
@@ -517,7 +573,12 @@ class FirmwareBuild:
                 "registered-idf.py",
                 "-B",
                 "fingerprint-build-directory",
-                *(["-D", "SDKCONFIG=build-output-sdkconfig"] if provenance is not None else []),
+                *(
+                    ["-D", "SDKCONFIG=build-output-sdkconfig"]
+                    if provenance is not None or options
+                    else []
+                ),
+                *options,
                 "build",
             ],
         )
@@ -651,6 +712,7 @@ class FirmwareBuild:
                 principal,
                 plan.get("source_receipt"),
                 **build_variant.plan_kwargs(plan),
+                **build_options.plan_kwargs(plan),
             )["fingerprint"]
             != plan["fingerprint"]
         ):
@@ -911,6 +973,7 @@ class FirmwareBuild:
                 principal,
                 plan.get("source_receipt"),
                 **build_variant.plan_kwargs(plan),
+                **build_options.plan_kwargs(plan),
             )["fingerprint"]
             != plan["fingerprint"]
         ):
@@ -940,8 +1003,12 @@ class FirmwareBuild:
                 "-D",
                 "CMAKE_CXX_FLAGS=" + env["CXXFLAGS"],
             ]
-        if provenance is not None:
+        # The plan's options, checked again against the tree that is built now.
+        options = build_options.validate_plan(plan)
+        if provenance is not None or options:
             build_args += ["-D", "SDKCONFIG=" + str(build_dir / "sdkconfig")]
+        if options:
+            build_args += build_options.resolve(project.project_dir, options)[1]
         # The broker already owns and drains both output pipes. IDF's optional
         # nested asyncio hints collector can stall after CMake exits on Windows;
         # use IDF's direct subprocess path, retaining broker logs and teardown.
@@ -972,6 +1039,7 @@ class FirmwareBuild:
                 principal,
                 plan.get("source_receipt"),
                 **build_variant.plan_kwargs(plan),
+                **build_options.plan_kwargs(plan),
             )["fingerprint"]
             != plan["fingerprint"]
         ):
@@ -1075,6 +1143,7 @@ class FirmwareBuild:
                 principal,
                 plan.get("source_receipt"),
                 **build_variant.plan_kwargs(plan),
+                **build_options.plan_kwargs(plan),
             )["fingerprint"]
             != plan["fingerprint"]
         ):

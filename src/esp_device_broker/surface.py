@@ -43,8 +43,10 @@ from .models import (
     DEFERRED_DEVICE_TESTS,
     FLASH_TESTS,
     AcquireRequest,
+    BuildArgument,
     BuildLogLevel,
     BuildLogRequest,
+    BuildPresetName,
     BuildVariantName,
     CancelDeviceRequest,
     CancelRequest,
@@ -72,7 +74,7 @@ from .source_preflight import settings_identity, source_inventory, source_usage
 from .source_resources import resource_report
 from .source_snapshot import SourceError
 
-TOOL_SET_VERSION = 4
+TOOL_SET_VERSION = 5
 
 # Plans of these tests overwrite device flash. Only the `flash` tool may queue them;
 # the broker derives this from the stored plan, never from the request.
@@ -203,6 +205,15 @@ class SubmitRequest(StrictModel):
     source_receipt: Digest | None = Field(default=None, description="build")
     variant: BuildVariantName | None = Field(
         default=None, description="build; sdkconfig.variant.<name> in source"
+    )
+    build_preset: BuildPresetName | None = Field(
+        default=None,
+        description="build: registered preset (status view=targets); omitted: the first",
+    )
+    build_args: list[BuildArgument] | None = Field(
+        default=None,
+        max_length=16,
+        description="build, instead of a preset: idf.py options, only -C <dir> and -D NAME=VALUE",
     )
     device_id: Identifier | None = Field(
         default=None,
@@ -457,7 +468,7 @@ SUBMIT_RULES: dict[Kind, tuple[set[str], set[str]]] = {
     Kind.FETCH: ({"job_id", "project_id", "source_commit"}, set()),
     Kind.BUILD: (
         {"job_id", "project_id"},
-        {"source_receipt", "variant", "after"},
+        {"source_receipt", "variant", "after", "build_preset", "build_args"},
     ),
     Kind.BACKUP: ({"job_id", "session", "device_id"}, set()),
     Kind.FLASH: ({"job_id", "session", "device_id", "build_job_id"}, set(_RECOVERY)),
@@ -665,7 +676,24 @@ def register_surface(
             store = resident._store()
             return {
                 "build_projects": [
-                    {"project_id": project_id}
+                    {
+                        "project_id": project_id,
+                        **(
+                            {
+                                "builds": [
+                                    {
+                                        "build_preset": name,
+                                        "default": index == 0,
+                                        "args": list(preset.args),
+                                        "description": preset.description,
+                                    }
+                                    for index, (name, preset) in enumerate(builds.items())
+                                ]
+                            }
+                            if (builds := current.build_projects[project_id].builds)
+                            else {}
+                        ),
+                    }
                     for project_id in registered_ids(current.build_projects)
                 ],
                 "flash_devices": [

@@ -53,7 +53,7 @@ def digest_ok(value: Any) -> bool:
     return type(value) is str and _HEX64.fullmatch(value) is not None
 
 
-def plan_kwargs(plan: dict[str, Any]) -> dict[str, str]:
+def plan_kwargs(plan: dict[str, Any]) -> dict[str, Any]:
     """Keyword arguments that re-prepare a stored plan; empty without a variant."""
     if "build_variant" not in plan:
         return {}
