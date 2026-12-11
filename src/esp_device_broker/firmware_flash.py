@@ -522,7 +522,9 @@ class FirmwareFlash:
         lkg_receipt = None
         recovery_kind = "full_backup"
         known = None
-        project = self.settings.build_projects.get(registration.project_id)
+        project = getattr(self.settings, "build_projects", {}).get(
+            getattr(registration, "project_id", None)
+        )
         expected_idf = getattr(project, "expected_idf", "6.0.1")
         expected_target = getattr(project, "target", "esp32s3")
         if operation != "backup":
