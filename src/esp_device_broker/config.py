@@ -200,8 +200,8 @@ class BuildProject(BaseModel):
     node_tool: RegisteredBuildTool | None = None
     git_tool: RegisteredBuildTool | None = None
     source_repository: SourceRepository | None = None
-    # ESP-IDF is fixed at 6.0.1; another version is refused, never a fallback.
-    expected_idf: Literal["6.0.1"] = "6.0.1"
+    # Exact external ESP-IDF version (MAJOR.MINOR.PATCH); no automatic fallback.
+    expected_idf: str = Field(default="6.0.1", pattern=r"^[0-9]+\.[0-9]+\.[0-9]+$")
     target: str = Field(default="esp32s3", pattern=r"^[a-z0-9_-]{2,32}$")
     builds: dict[str, BuildPreset] = Field(default_factory=dict, max_length=16)
 

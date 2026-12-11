@@ -231,8 +231,10 @@ def validate_flash_plan(plan: dict[str, Any]) -> None:
         or plan["backend"] not in ("mock", "serial")
         or plan["device"]
         != ("mock-cardputer" if plan["backend"] == "mock" else "configured-cardputer")
-        or plan["expected_idf"] != "6.0.1"
-        or plan["target"] != "esp32s3"
+        or type(plan["expected_idf"]) is not str
+        or re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", plan["expected_idf"]) is None
+        or type(plan["target"]) is not str
+        or re.fullmatch(r"[a-z0-9_-]{2,32}", plan["target"]) is None
         or type(plan["flash_bytes"]) is not int
         or plan["flash_bytes"] not in (2097152, 4194304, 8388608, 16777216)
         or not isinstance(plan["flash_principal"], str)
@@ -278,8 +280,20 @@ def _load_snapshot(directory: Path, receipt: str) -> Any:
     return FirmwareSnapshots(directory).load(receipt)
 
 
-def _verify_bundle(root: Path, manifest: dict[str, Any], flash_bytes: int) -> Any:
-    return verify_bundle(root, manifest, flash_bytes=flash_bytes)
+def _verify_bundle(
+    root: Path,
+    manifest: dict[str, Any],
+    flash_bytes: int,
+    expected_idf: str = "6.0.1",
+    expected_target: str = "esp32s3",
+) -> Any:
+    return verify_bundle(
+        root,
+        manifest,
+        flash_bytes=flash_bytes,
+        expected_idf=expected_idf,
+        expected_target=expected_target,
+    )
 
 
 class FirmwareFlash:
@@ -508,6 +522,9 @@ class FirmwareFlash:
         lkg_receipt = None
         recovery_kind = "full_backup"
         known = None
+        project = self.settings.build_projects.get(registration.project_id)
+        expected_idf = getattr(project, "expected_idf", "6.0.1")
+        expected_target = getattr(project, "target", "esp32s3")
         if operation != "backup":
             if request.backup_job_id is not None:
                 receipt, _ = self._backup(registration, request.backup_job_id, principal)
@@ -545,7 +562,13 @@ class FirmwareFlash:
                 if build_plan["project_id"] != registration.project_id:
                     raise FlashFailure("flash_build_project_mismatch")
                 bundle = pure_io(
-                    "verify_bundle", _verify_bundle, root, manifest, registration.flash_bytes
+                    "verify_bundle",
+                    _verify_bundle,
+                    root,
+                    manifest,
+                    registration.flash_bytes,
+                    expected_idf,
+                    expected_target,
                 )
                 manifest_digest = bundle.manifest_sha256
                 export_digest = manifest_export_sha256(make_manifest_export(manifest))
@@ -608,8 +631,8 @@ class FirmwareFlash:
             fingerprint=op.digest,
             effects=FLASH_EFFECTS_NO_RECOVERY_POINT if recovery_kind == "none" else FLASH_EFFECTS,
             stages=FLASH_STAGES,
-            expected_idf="6.0.1",
-            target="esp32s3",
+            expected_idf=expected_idf,
+            target=expected_target,
             argv_template=["registered-python", "fixed-flash-worker", "broker-owned-operation"],
         )
 
@@ -748,7 +771,13 @@ class FirmwareFlash:
             root, manifest = self._build_context(plan["build_job_id"], plan["flash_principal"])
             validate_plan_export(plan, manifest)
             bundle = pure_io(
-                "verify_bundle", _verify_bundle, root, manifest, registration.flash_bytes
+                "verify_bundle",
+                _verify_bundle,
+                root,
+                manifest,
+                registration.flash_bytes,
+                plan["expected_idf"],
+                plan["target"],
             )
             receipts = {item["name"]: item for item in manifest["artifacts"]}
             images = tuple(
@@ -841,6 +870,9 @@ class FirmwareFlash:
             plan["expected_elf_sha256"],
             live,
         )
+        if isinstance(driver, NativeFlashDriver):
+            driver.expected_idf = plan["expected_idf"]
+            driver.target = plan["target"]
         with self._lock:
             if plan["job_id"] in self._cancelled_jobs:
                 raise FlashFailure("flash_cancelled_needs_review")
@@ -949,6 +981,8 @@ class FirmwareFlash:
                 backup=backup,
                 recovery=recovery,
                 defer_commit=True,
+                expected_idf=plan["expected_idf"],
+                expected_target=plan["target"],
                 recovery_table_offset=metadata["compat"]["table_offset"]
                 if recovery is not None
                 else None,

@@ -30,14 +30,19 @@ from .ports import resolve_port
 from .serial_backend import SerialBackend, SerialFailure, fingerprint
 
 
-def boot_verification_reason(observation: DeviceObservation | None, expected: str | None) -> str:
+def boot_verification_reason(
+    observation: DeviceObservation | None,
+    expected: str | None,
+    *,
+    expected_idf: str = "6.0.1",
+) -> str:
     if observation is None:
         return "observation_unavailable"
     metadata = observation.firmware.metadata()
     prefix = metadata.get("elf_sha256_prefix")
     if metadata.get("status") != "observed":
         return "startup_identity_unverified"
-    if (metadata.get("idf_version") or "").removeprefix("v") != "6.0.1":
+    if (metadata.get("idf_version") or "").removeprefix("v") != expected_idf:
         return "idf_version_mismatch"
     if (
         not isinstance(prefix, str)
@@ -185,6 +190,8 @@ class NativeFlashDriver:
         self.device_sha256: str | None = None
         self._stop = threading.Event()
         self.last_observation: Any = None
+        self.expected_idf: str = "6.0.1"
+        self.target: str = "esp32s3"
         self.last_boot_attempt: BootAttempt | None = None
         self.expected_app_bin_sha256 = expected_app_bin_sha256
         self.expected_elf_sha256 = expected_elf_sha256
@@ -491,8 +498,12 @@ class NativeFlashDriver:
             raise FlashFailure("flash_boot_observation_missing")
         self.last_observation = result.observation
         metadata = result.observation.firmware.metadata()
+        expected_idf = getattr(self, "expected_idf", "6.0.1")
+        target = getattr(self, "target", "esp32s3")
         if (
-            boot_verification_reason(result.observation, self.expected_elf_sha256)
+            boot_verification_reason(
+                result.observation, self.expected_elf_sha256, expected_idf=expected_idf
+            )
             != "elf_idf_match"
         ):
             raise FlashFailure("flash_boot_unverified_needs_review")
@@ -500,7 +511,7 @@ class NativeFlashDriver:
         return {
             "boot_observed": metadata["status"] == "observed",
             "idf_version": (metadata["idf_version"] or "").removeprefix("v"),
-            "target": "esp32s3",
+            "target": target,
             "elf_sha256_prefix": metadata["elf_sha256_prefix"],
         }
 

@@ -79,9 +79,11 @@ class SecurityReceipt:
     flash_encryption: bool | None
     secure_download: bool | None
 
-    def verify(self, expected: str | None, capacity: int) -> None:
+    def verify(
+        self, expected: str | None, capacity: int, *, expected_target: str = "esp32s3"
+    ) -> None:
         if (
-            self.chip != "esp32s3"
+            self.chip != expected_target
             or self.flash_bytes != capacity
             or len(self.device_sha256) != 64
             or any(c not in "0123456789abcdef" for c in self.device_sha256)
@@ -210,6 +212,8 @@ class FlashLifecycle:
         recovery_table_offset: int | None = None,
         allow_dirty_restore: bool = False,
         on_before_write: Callable[[], None] | None = None,
+        expected_idf: str = "6.0.1",
+        expected_target: str = "esp32s3",
     ) -> tuple[BackupReceipt | None, bytes | None, dict[str, Any]]:
         with self._lock:
             if self.active or self.uncertain or self.driver.active or self.driver.uncertain:
@@ -238,7 +242,9 @@ class FlashLifecycle:
             stage("flash_security_probe")
             security = self.driver.probe()
             self._live(live)
-            security.verify(plan.expected_device_sha256, plan.flash_bytes)
+            security.verify(
+                plan.expected_device_sha256, plan.flash_bytes, expected_target=expected_target
+            )
             if plan.operation == "backup":
                 stage("flash_backup_read")
                 data = self.driver.read(0, plan.flash_bytes)
@@ -357,8 +363,8 @@ class FlashLifecycle:
                 self._live(live)
                 if (
                     summary.get("boot_observed") is not True
-                    or summary.get("idf_version") != "6.0.1"
-                    or summary.get("target") != "esp32s3"
+                    or summary.get("idf_version") != expected_idf
+                    or summary.get("target") != expected_target
                     or (
                         plan.expected_elf_sha256 is not None
                         and (
@@ -378,15 +384,15 @@ class FlashLifecycle:
                     None,
                     {
                         "boot_observed": True,
-                        "idf_version": "6.0.1",
-                        "target": "esp32s3",
+                        "idf_version": expected_idf,
+                        "target": expected_target,
                         "readback_verified": True,
                         "passive_boot_verified": True,
                         # Boot text is matching evidence, not authenticated identity.
                         "boot_text_identity_verified": False,
                         "boot_log_matches_expected_artifact": True,
                         "observed_elf_sha256_prefix": summary["elf_sha256_prefix"],
-                        "observed_idf_version": "6.0.1",
+                        "observed_idf_version": expected_idf,
                         "verification_basis": "full_segment_sha256_readback_and_boot_elf_prefix",
                         "boot_text_is_cryptographic_proof": False,
                     },
