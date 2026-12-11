@@ -593,6 +593,49 @@ Backup and restore are now available for a registered device even if the old fil
 `allow_backup = false` or `allow_restore = false`. Each is still a separate, explicitly
 requested operation with a live lease and an exact plan.
 
+## Cross-environment device sharing (`mcp-gateway` KV ledger)
+
+When a portable USB device (identified by `(vid, pid, serial_number)`) is moved between
+hosts running `esp-device-broker-mcp`, brokers can share device definitions through
+`mcp-gateway`'s generic, server-agnostic internal KV store (`/internal/kv/{namespace}`).
+`mcp-gateway` stores opaque JSON records and has no ESP-specific coupling; all device
+schema validation, canonical `device_id` resolution, conflict checks, and `last_seen_host`
+tracking stay inside `esp-device-broker-mcp`.
+
+Add an optional `[device_ledger]` section to your local broker TOML (keep credentials
+external via `token_env` or `token_file`, never inline):
+
+```toml
+[device_ledger]
+url = 'http://<gateway-internal-host>:9780'
+namespace = 'esp-device-broker.devices'        # default
+token_file = '/path/to/private/node-agent.env' # reads GW_INTERNAL_TOKEN / MCP_GATEWAY_INTERNAL_TOKEN
+# or: token_env = 'MCP_GATEWAY_INTERNAL_TOKEN'
+host_id = 'my-workstation'                     # optional; defaults to hostname
+sync_on_startup = true                         # push local portable devices & pull ledger on serve startup
+adopt_mode = 'attached'                        # 'attached' | 'all' | 'off'
+```
+
+- **Startup sync & auto-adoption**: On `esp-broker serve` startup, local registrations with
+  a `serial_number` are pushed to the shared KV (USB `location`-only devices are skipped as
+  non-portable). With `adopt_mode = 'attached'`, any currently attached USB device matching
+  a ledger entry is automatically adopted under its canonical `device_id`, `role`, `target`,
+  `protocol`, and `description` — even on a host with zero local `[devices.*]` entries.
+- **Offline cache**: The latest ledger snapshot is cached atomically at
+  `<state_dir>/device_ledger_cache.json`, so startup still adopts known devices if
+  `mcp-gateway` is temporarily unreachable.
+- **CLI helpers**:
+  ```sh
+  # Scan connected USB devices, register missing ones into local TOML, and push to gateway
+  esp-broker devices scan --config /path/to/device.local.toml --register --push
+
+  # Inspect, push, sync (optionally persisting adopted entries with --write), or delete
+  esp-broker ledger list --config /path/to/device.local.toml
+  esp-broker ledger push --config /path/to/device.local.toml
+  esp-broker ledger sync --config /path/to/device.local.toml --write
+  esp-broker ledger delete --config /path/to/device.local.toml --device-id <id>
+  ```
+
 ## Verification and limits
 
 ```sh
