@@ -388,3 +388,122 @@ def test_scan_register_and_ledger_cli_helpers(tmp_path: Path) -> None:
             client.delete_device(first_id)
     finally:
         gw.close()
+
+
+@pytest.mark.asyncio
+async def test_live_display_name_sync_and_hot_plug_without_restart(tmp_path: Path) -> None:
+    gw = _MockGatewayKV(token="live-tok")
+    try:
+        token_file = tmp_path / "gw.env"
+        token_file.write_text("GW_INTERNAL_TOKEN=live-tok\n", encoding="utf-8")
+
+        port_stackchan = PortInfo(
+            port="COM9",
+            vid=0x303A,
+            pid=0x1001,
+            serial_number="44:1B:F6:E2:93:E0",
+            description="USB シリアル デバイス (COM9)",
+        )
+        port_cardputer = PortInfo(
+            port="COM3",
+            vid=0x303A,
+            pid=0x1001,
+            serial_number="AC:A7:04:01:2E:80",
+            description="Cardputer ADV",
+        )
+
+        # Host A pushes meaningful display names
+        env_a = Settings(
+            backend="serial",
+            state_dir=tmp_path / "state_a",
+            devices={
+                "stackchan": DeviceRegistration(
+                    selector=DeviceSelector(
+                        vid=0x303A, pid=0x1001, serial_number="44:1B:F6:E2:93:E0"
+                    ),
+                    role="board",
+                    target="esp32s3",
+                    description="StackChan (CoreS3)",
+                ),
+                "cardputer_adv": DeviceRegistration(
+                    selector=DeviceSelector(
+                        vid=0x303A, pid=0x1001, serial_number="AC:A7:04:01:2E:80"
+                    ),
+                    role="board",
+                    target="esp32s3",
+                    description="Cardputer ADV",
+                ),
+            },
+            device_ledger=DeviceLedgerSettings(
+                url=gw.url, token_file=token_file, host_id="host-a", adopt_mode="attached"
+            ),
+        )
+        sync_and_adopt_settings(env_a, ports_provider=lambda: [port_cardputer])
+
+        # Host B has stackchan locally with a generic OS label; cardputer is not attached yet
+        attached_ports: list[PortInfo] = [port_stackchan]
+        env_b = Settings(
+            backend="serial",
+            state_dir=tmp_path / "state_b",
+            devices={
+                "esp32_e293e0": DeviceRegistration(
+                    selector=DeviceSelector(
+                        vid=0x303A, pid=0x1001, serial_number="44:1B:F6:E2:93:E0"
+                    ),
+                    role="board",
+                    target="esp32s3",
+                    description="USB シリアル デバイス (COM9)",
+                ),
+            },
+            device_ledger=DeviceLedgerSettings(
+                url=gw.url, token_file=token_file, host_id="host-b", adopt_mode="attached"
+            ),
+        )
+        res_b = sync_and_adopt_settings(env_b, ports_provider=lambda: list(attached_ports))
+        # Display name from gateway automatically overrides the generic OS port label
+        assert res_b.settings.devices["esp32_e293e0"].description == "StackChan (CoreS3)"
+
+        clock_val = [100.0]
+        router_b = MultiDeviceRouter(
+            res_b.settings,
+            serial_enabled=True,
+            clock=lambda: clock_val[0],
+            ports_provider=lambda: list(attached_ports),
+            lock_root=tmp_path / "locks_b",
+            device_sources=res_b.device_sources,
+            last_seen_hosts=res_b.last_seen_hosts,
+            sync_interval_seconds=10.0,
+        )
+        await router_b.start()
+        try:
+            # Hot-plug cardputer_adv onto Host B without restarting the router
+            attached_ports.append(port_cardputer)
+            synced = await router_b.sync_ledger_live()
+            assert synced is True
+            status = router_b.devices_status()
+            assert "cardputer_adv" in status["devices"]
+            assert status["devices"]["cardputer_adv"]["description"] == "Cardputer ADV"
+            assert status["devices"]["cardputer_adv"]["usb_presence"] == "present"
+            assert status["devices"]["cardputer_adv"]["source"] == "ledger"
+
+            # Host A renames cardputer_adv -> Host B picks up the new display name after interval
+            env_a_renamed = env_a.model_copy(
+                update={
+                    "devices": {
+                        **env_a.devices,
+                        "cardputer_adv": env_a.devices["cardputer_adv"].model_copy(
+                            update={"description": "Cardputer ADV (Renamed)"}
+                        ),
+                    }
+                }
+            )
+            sync_and_adopt_settings(env_a_renamed, ports_provider=lambda: [])
+            clock_val[0] += 15.0
+            synced2 = await router_b.sync_ledger_live()
+            assert synced2 is True
+            status2 = router_b.devices_status()
+            assert status2["devices"]["cardputer_adv"]["description"] == "Cardputer ADV (Renamed)"
+        finally:
+            await router_b.close()
+    finally:
+        gw.close()

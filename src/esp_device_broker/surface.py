@@ -565,12 +565,13 @@ def register_surface(
     def routed(broker: Any) -> AbstractContextManager[Any]:
         return selected_device(broker) if broker is not None else nullcontext()
 
-    def devices_body(ctx: Context[Any, Any]) -> dict[str, Any]:
+    async def devices_body(ctx: Context[Any, Any]) -> dict[str, Any]:
         """Every registered device with its USB presence; never opens a port."""
 
-        def devices() -> dict[str, Any]:
+        async def devices() -> dict[str, Any]:
             require(ctx, "read", honor_auth_required=True)
             if router is not None:
+                await router.sync_ledger_live()
                 listed = dict(router.devices_status())
                 listed.pop("ok", None)
                 return listed
@@ -595,7 +596,7 @@ def register_surface(
                 },
             }
 
-        return _result(devices)
+        return await _result_async(devices)
 
     def registered_ids(registrations: dict[str, Any]) -> list[str]:
         ids = []
@@ -1096,7 +1097,7 @@ def register_surface(
     async def _status(request: StatusRequest, ctx: Context[Any, Any]) -> CallToolResult:
         view = request.view
         if view is View.DEVICES:
-            return _wrap(devices_body(ctx))
+            return _wrap(await devices_body(ctx))
         if view is View.IDENTITY:
             body = identity_body(ctx)
             if body.get("ok"):
