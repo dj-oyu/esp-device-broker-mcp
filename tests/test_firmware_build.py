@@ -83,6 +83,19 @@ class BuildTests(unittest.TestCase):
             BuildProject(
                 project_dir=Path("/project"), trusted_profile=Path("/profile"), expected_idf="6.1"
             )
+        abs_root = Path.cwd().resolve()
+        p4_project = BuildProject(
+            project_dir=abs_root / "project",
+            trusted_profile=abs_root / "profile.ps1",
+            expected_idf="6.2.0",
+            target="esp32p4",
+        )
+        self.assertEqual("6.2.0", p4_project.expected_idf)
+        self.assertEqual("esp32p4", p4_project.target)
+        from esp_device_broker.firmware_build import _compiler_executable
+
+        self.assertEqual("xtensa-esp32s3-elf-gcc.exe", _compiler_executable("esp32s3"))
+        self.assertEqual("riscv32-esp-elf-gcc.exe", _compiler_executable("esp32p4"))
         with self.assertRaises(ValueError):
             BuildProject(project_dir=Path("relative"), trusted_profile=Path("/profile"))
         with self.assertRaises(ValueError):

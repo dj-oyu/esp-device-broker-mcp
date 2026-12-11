@@ -82,6 +82,17 @@ OS_ENV = ALLOWED_ENV - {
 }
 
 
+_XTENSA_COMPILERS = {
+    "esp32": "xtensa-esp32-elf-gcc.exe",
+    "esp32s2": "xtensa-esp32s2-elf-gcc.exe",
+    "esp32s3": "xtensa-esp32s3-elf-gcc.exe",
+}
+
+
+def _compiler_executable(target: str) -> str:
+    return _XTENSA_COMPILERS.get(target, "riscv32-esp-elf-gcc.exe")
+
+
 class BuildPreflightFailure(ValueError):
     """Base for fixed preflight diagnostics, without native output."""
 
@@ -565,7 +576,7 @@ class FirmwareBuild:
             stages=["idf_profile", "idf_diagnostics", "idf_build"],
             effects=[
                 "Executes registered trusted profile and project build scripts",
-                "Runs external ESP-IDF 6.0.1; no flash, USB or version fallback",
+                f"Runs external ESP-IDF {project.expected_idf}; no flash, USB or version fallback",
                 "Delivers bounded redacted output to requesting principal",
             ],
             argv_template=[
@@ -844,12 +855,16 @@ class FirmwareBuild:
             timeout=30,
         ):
             raise FixedDiagnosticFailure("idf_version_diagnostic_failed")
-        if not any(re.fullmatch(r"ESP-IDF v6\.0\.1", line.strip()) for line in version):
+        if not any(
+            re.fullmatch(rf"ESP-IDF v{re.escape(project.expected_idf)}", line.strip())
+            for line in version
+        ):
             raise FixedDiagnosticFailure("idf_version_mismatch_no_fallback")
         version.clear()
         if run([str(python), "--version"], env, project.project_dir, version_output, timeout=30):
             raise FixedDiagnosticFailure("external_python_diagnostic_failed")
-        compiler = shutil.which("xtensa-esp32s3-elf-gcc.exe", path=env["PATH"])
+        compiler_exe = _compiler_executable(project.target)
+        compiler = shutil.which(compiler_exe, path=env["PATH"])
         if compiler is None:
             raise FixedDiagnosticFailure("external_toolchain_missing")
         version.clear()
@@ -885,7 +900,7 @@ class FirmwareBuild:
             resolved = shutil.which(name + ".exe", path=env["PATH"])
             if resolved is None or Path(resolved).resolve() != state.tool.executable.resolve():
                 raise FixedDiagnosticFailure("registered_tool_resolution_ambiguous")
-        resolved_compiler = shutil.which("xtensa-esp32s3-elf-gcc.exe", path=env["PATH"])
+        resolved_compiler = shutil.which(compiler_exe, path=env["PATH"])
         if (
             resolved_compiler is None
             or Path(resolved_compiler).resolve() != Path(compiler).resolve()
@@ -914,7 +929,9 @@ class FirmwareBuild:
                 sort_keys=True,
             ).encode()
         ).hexdigest()
-        logs.append("-- External Python, toolchain and ESP-IDF 6.0.1 diagnostics passed")
+        logs.append(
+            f"-- External Python, toolchain and ESP-IDF {project.expected_idf} diagnostics passed"
+        )
         from filelock import FileLock, Timeout
 
         build_root = getattr(project, "build_root", None)
@@ -1089,7 +1106,7 @@ class FirmwareBuild:
             build_plan_hash=hashlib.sha256(
                 json.dumps(plan, sort_keys=True, separators=(",", ":")).encode()
             ).hexdigest(),
-            idf_version="6.0.1",
+            idf_version=project.expected_idf,
             target=project.target,
             fingerprint=plan["fingerprint"],
             environment_fingerprint=environment_fingerprint,
@@ -1240,7 +1257,7 @@ class FirmwareBuild:
                 manifest_digest(manifest) != reference.get("manifest_sha256")
                 or manifest.get("build_job_id") != job_id
                 or manifest.get("build_plan_hash") != reference.get("build_plan_hash")
-                or manifest.get("idf_version") != "6.0.1"
+                or manifest.get("idf_version") != getattr(project, "expected_idf", "6.0.1")
                 or manifest.get("target") != project.target
                 or manifest.get("flash_authorized") is not False
             ):

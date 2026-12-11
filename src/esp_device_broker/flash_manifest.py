@@ -73,7 +73,14 @@ def _unique(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
-def verify_bundle(root: Path, manifest: dict[str, Any], *, flash_bytes: int) -> FlashBundle:
+def verify_bundle(
+    root: Path,
+    manifest: dict[str, Any],
+    *,
+    flash_bytes: int,
+    expected_idf: str = "6.0.1",
+    expected_target: str = "esp32s3",
+) -> FlashBundle:
     """Consume only a broker-admitted success manifest and local build directory.
 
     This is not a public MCP parser. Callers must establish build principal/job
@@ -83,8 +90,8 @@ def verify_bundle(root: Path, manifest: dict[str, Any], *, flash_bytes: int) -> 
     if (
         type(manifest.get("schema_version")) is not int
         or manifest.get("schema_version") != 1
-        or manifest.get("idf_version") != "6.0.1"
-        or manifest.get("target") != "esp32s3"
+        or manifest.get("idf_version") != expected_idf
+        or manifest.get("target") != expected_target
         or manifest.get("flash_authorized") is not False
     ):
         _fail("build_manifest_not_flash_eligible")
@@ -121,7 +128,7 @@ def verify_bundle(root: Path, manifest: dict[str, Any], *, flash_bytes: int) -> 
     if not isinstance(layout, dict):
         _fail("invalid_flash_layout")
     extra = layout.get("extra_esptool_args")
-    if not isinstance(extra, dict) or extra.get("chip") != "esp32s3":
+    if not isinstance(extra, dict) or extra.get("chip") != expected_target:
         _fail("flash_layout_target_mismatch")
     settings = layout.get("flash_settings")
     if not isinstance(settings, dict) or (
