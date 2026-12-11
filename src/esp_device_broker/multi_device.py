@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -12,6 +13,7 @@ from typing import Any
 from .backend import Backend
 from .broker import Broker, BrokerError, device_lock_path
 from .config import DeviceRegistration, Settings
+from .device_ledger import GatewayLedgerClient, sync_and_adopt_settings
 from .lease_manager import MultiDeviceLeaseManager
 from .ports import PortInfo, enumerate_ports, resolve_port
 
@@ -36,12 +38,25 @@ class MultiDeviceRouter:
         lock_root: Path | None = None,
         device_sources: dict[str, str] | None = None,
         last_seen_hosts: dict[str, str] | None = None,
+        ledger_client: GatewayLedgerClient | None = None,
+        sync_interval_seconds: float = 10.0,
     ) -> None:
         self.settings = settings
         self.clock = clock
         self._ports_provider = ports_provider
+        self._serial_enabled = serial_enabled
+        self._principal_valid = principal_valid
+        self._principal_lineage: Callable[[str, str], bool] | None = None
+        self._backend_factory = backend_factory
+        self._lock_root = lock_root
         self._device_sources = dict(device_sources) if device_sources is not None else None
         self._last_seen_hosts = dict(last_seen_hosts) if last_seen_hosts is not None else None
+        self._ledger_client = ledger_client
+        self._sync_interval = sync_interval_seconds
+        self._last_ledger_sync_at: float | None = None
+        self._last_attached_hw: frozenset[tuple[int, int, str]] | None = None
+        self._sync_lock = asyncio.Lock()
+        self._started = False
         self.lease_pool = MultiDeviceLeaseManager()
         self.registrations: dict[str, DeviceRegistration] = settings.effective_devices()
         self.brokers: dict[str, Broker] = {}
@@ -136,14 +151,140 @@ class MultiDeviceRouter:
             for broker in self.brokers.values():
                 await broker.start()
                 started.append(broker)
+            self._started = True
         except Exception:
             for broker in reversed(started):
                 await broker.close()
             raise
 
     async def close(self) -> None:
+        self._started = False
         for broker in reversed(list(self.brokers.values())):
             await broker.close()
+
+    def _build_device_broker(
+        self, device_id: str, reg: DeviceRegistration, *, multi: bool
+    ) -> Broker:
+        dev_state_dir = (
+            self.settings.state_dir / "devices" / device_id
+            if multi and self.brokers
+            else self.settings.state_dir
+        )
+        dev_flash = {
+            key: value
+            for key, value in self.settings.flash_devices.items()
+            if not multi or (key == device_id and value.selector == reg.selector)
+        }
+        dev_settings = self.settings.model_copy(
+            update={
+                "serial": reg.to_serial_settings() if self.settings.backend == "serial" else None,
+                "devices": {},
+                "state_dir": dev_state_dir,
+                "flash_devices": dev_flash,
+            }
+        )
+        dev_lock = (
+            self._lock_root / f"{device_id}.lockfile"
+            if self._lock_root is not None
+            else device_lock_path(self.settings.backend, device_key=device_id if multi else None)
+        )
+        custom_backend = self._backend_factory(device_id, reg) if self._backend_factory else None
+        broker = Broker(
+            dev_settings,
+            backend=custom_backend,
+            clock=self.clock,
+            lock_path=dev_lock,
+            serial_enabled=self._serial_enabled,
+            principal_valid=self._principal_valid,
+            device_id=device_id,
+        )
+        if self._principal_lineage is not None:
+            broker.principal_lineage = self._principal_lineage
+        return broker
+
+    async def sync_ledger_live(self, *, force: bool = False) -> bool:
+        """Sync display names, presence state, and hot-plugged ledger devices without restart."""
+        cfg = self.settings.device_ledger
+        if cfg is None or not cfg.sync_on_startup:
+            return False
+
+        async with self._sync_lock:
+            try:
+                ports = self._ports_provider()
+            except Exception:
+                ports = []
+            attached_hw = frozenset(
+                (p.vid, p.pid, p.serial_number)
+                for p in ports
+                if p.vid is not None and p.pid is not None and p.serial_number
+            )
+            now = self.clock()
+            if (
+                not force
+                and self._last_ledger_sync_at is not None
+                and (now - self._last_ledger_sync_at) < self._sync_interval
+                and attached_hw == self._last_attached_hw
+            ):
+                return False
+
+            # Build a snapshot of current local-only registrations so ledger-adopted
+            # devices can also refresh their display names/state from the gateway KV.
+            local_only = {
+                did: reg
+                for did, reg in self.registrations.items()
+                if self._device_sources is None or self._device_sources.get(did, "local") == "local"
+            }
+            snapshot_settings = self.settings.model_copy(
+                update={"serial": None, "devices": local_only}
+            )
+            try:
+                resolution = await asyncio.to_thread(
+                    sync_and_adopt_settings,
+                    snapshot_settings,
+                    ports_provider=lambda: ports,
+                    client=self._ledger_client,
+                )
+            except Exception:
+                self._last_ledger_sync_at = now
+                self._last_attached_hw = attached_hw
+                return False
+
+            if self._device_sources is None:
+                self._device_sources = {}
+            if self._last_seen_hosts is None:
+                self._last_seen_hosts = {}
+
+            ledger_by_hw = {d.hardware_key(): d for d in resolution.ledger_devices}
+            # 1. Refresh metadata (display name, target, last_seen_host) for existing registrations.
+            for did, reg in list(self.registrations.items()):
+                updated_reg = resolution.settings.devices.get(did)
+                if updated_reg is not None:
+                    self.registrations[did] = updated_reg
+                elif reg.selector.serial_number is not None:
+                    matched = ledger_by_hw.get(
+                        (reg.selector.vid, reg.selector.pid, reg.selector.serial_number)
+                    )
+                    if matched is not None:
+                        self.registrations[did] = matched.to_device_registration()
+                if did in resolution.last_seen_hosts:
+                    self._last_seen_hosts[did] = resolution.last_seen_hosts[did]
+
+            # 2. Hot-attach newly adopted ledger devices (e.g. plugged in after startup).
+            for did in resolution.adopted_ids:
+                reg = resolution.settings.devices[did]
+                self.registrations[did] = reg
+                self._device_sources[did] = "ledger"
+                if did in resolution.last_seen_hosts:
+                    self._last_seen_hosts[did] = resolution.last_seen_hosts[did]
+                if did not in self.brokers:
+                    broker = self._build_device_broker(did, reg, multi=True)
+                    self._attach_broker(did, broker)
+                    if self._started:
+                        await broker.start()
+
+            self._last_ledger_sync_at = now
+            self._last_attached_hw = attached_hw
+            return True
 
     def devices_status(self) -> dict[str, Any]:
         """Non-invasive status across all registered devices (1 USB enumeration)."""
@@ -245,6 +386,10 @@ class RoutedBroker:
         return getattr(self._target(), name)
 
     def __setattr__(self, name: str, value: Any) -> None:
+        if name == "principal_valid":
+            self.router._principal_valid = value
+        elif name == "principal_lineage":
+            self.router._principal_lineage = value
         for broker in self.router.brokers.values():
             setattr(broker, name, value)
 

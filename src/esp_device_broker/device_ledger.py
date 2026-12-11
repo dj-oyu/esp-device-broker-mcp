@@ -40,6 +40,31 @@ _ENV_TOKEN_KEYS = (
     "INTERNAL_TOKEN",
     "GATEWAY_INTERNAL_TOKEN",
 )
+_GENERIC_DESC_RE = re.compile(
+    r"^(?:"
+    r"usb\s*シリアル\s*デバイス\s*\(com\d+\)"
+    r"|usb\s+serial\s+device\s*\(com\d+\)"
+    r"|usb-serial\s+\w+\s*\(com\d+\)"
+    r"|usb\s+jtag/serial\s+debug\s+unit"
+    r"|通信ポート\s*\(com\d+\)"
+    r")$",
+    re.IGNORECASE,
+)
+
+
+def is_generic_description(description: str) -> bool:
+    """Return True when a description is empty or an OS-generated generic port label."""
+    stripped = description.strip()
+    return not stripped or _GENERIC_DESC_RE.match(stripped) is not None
+
+
+def choose_description(local_desc: str, remote_desc: str) -> str:
+    """Prefer a human-assigned display name over an empty or OS-generic port label."""
+    local_clean = local_desc.strip()
+    remote_clean = remote_desc.strip()
+    if is_generic_description(local_clean) and not is_generic_description(remote_clean):
+        return remote_clean
+    return local_clean or remote_clean
 
 
 class LedgerError(RuntimeError):
@@ -326,7 +351,12 @@ class GatewayLedgerClient:
                 canonical_id = prev.device_id
                 last_host = host if (present and host) else prev.last_seen_host
                 last_at = ts if (present and host) else prev.last_seen_at
-                desc = candidate.description or prev.description
+                desc = choose_description(candidate.description, prev.description)
+                target = (
+                    prev.target
+                    if candidate.target == "auto" and prev.target != "auto"
+                    else candidate.target
+                )
                 exp_sha = candidate.expected_firmware_sha256 or prev.expected_firmware_sha256
                 merged = LedgerDevice(
                     device_id=canonical_id,
@@ -334,7 +364,7 @@ class GatewayLedgerClient:
                     pid=candidate.pid,
                     serial_number=candidate.serial_number,
                     role=candidate.role,
-                    target=candidate.target,
+                    target=target,
                     protocol=candidate.protocol,
                     description=desc,
                     expected_firmware_sha256=exp_sha,
@@ -538,17 +568,35 @@ def sync_and_adopt_settings(
 
     last_seen_hosts: dict[str, str] = {}
     ledger_by_hw = {d.hardware_key(): d for d in ledger_devices}
+    synced_local_devs: dict[str, DeviceRegistration] = {}
+    local_meta_updated = False
     for did, reg in local_devs.items():
         if reg.selector.serial_number:
             matched = ledger_by_hw.get(
                 (reg.selector.vid, reg.selector.pid, reg.selector.serial_number)
             )
-            if matched is not None and matched.last_seen_host:
-                last_seen_hosts[did] = matched.last_seen_host
+            if matched is not None:
+                if matched.last_seen_host:
+                    last_seen_hosts[did] = matched.last_seen_host
+                new_desc = choose_description(reg.description, matched.description)
+                new_target = (
+                    matched.target
+                    if reg.target == "auto" and matched.target != "auto"
+                    else reg.target
+                )
+                if new_desc != reg.description or new_target != reg.target:
+                    reg = reg.model_copy(update={"description": new_desc, "target": new_target})
+                    local_meta_updated = True
+        synced_local_devs[did] = reg
 
     if cfg.adopt_mode == "off" or not ledger_devices:
+        updated_settings = (
+            settings.model_copy(update={"serial": None, "devices": synced_local_devs})
+            if local_meta_updated
+            else settings
+        )
         return LedgerResolution(
-            settings=settings,
+            settings=updated_settings,
             pushed_ids=tuple(pushed_ids),
             skipped_local=tuple(skipped_local),
             ledger_devices=tuple(ledger_devices),
@@ -559,10 +607,10 @@ def sync_and_adopt_settings(
         )
 
     attached_keys = _attached_hardware_keys(ports) if cfg.adopt_mode == "attached" else None
-    merged_devices: dict[str, DeviceRegistration] = dict(local_devs)
+    merged_devices: dict[str, DeviceRegistration] = dict(synced_local_devs)
     existing_hw: set[tuple[int, int, str]] = {
         (reg.selector.vid, reg.selector.pid, reg.selector.serial_number)
-        for reg in local_devs.values()
+        for reg in synced_local_devs.values()
         if reg.selector.serial_number is not None
     }
     adopted_ids: list[str] = []
@@ -584,7 +632,7 @@ def sync_and_adopt_settings(
         if dev.last_seen_host:
             last_seen_hosts[dev.device_id] = dev.last_seen_host
 
-    if not adopted_ids:
+    if not adopted_ids and not local_meta_updated:
         return LedgerResolution(
             settings=settings,
             pushed_ids=tuple(pushed_ids),
