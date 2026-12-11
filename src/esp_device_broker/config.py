@@ -4,6 +4,7 @@ import re
 import tomllib
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -51,6 +52,62 @@ class TunnelMetadata(BaseModel):
     @property
     def ingress_enabled(self) -> bool:
         return self.mode == "ingress"
+
+
+class DeviceLedgerSettings(BaseModel):
+    """Central device ledger backed by mcp-gateway's generic namespaced KV store."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True, hide_input_in_errors=True)
+    url: str = Field(min_length=8, max_length=512)
+    namespace: str = Field(
+        default="esp-device-broker.devices",
+        pattern=r"^[a-z0-9][a-z0-9._-]{0,63}$",
+    )
+    token_env: str | None = Field(default=None, pattern=r"^[A-Z_][A-Z0-9_]{0,63}$")
+    token_file: Path | None = None
+    host_id: str | None = Field(default=None, min_length=1, max_length=128)
+    sync_on_startup: bool = True
+    adopt_mode: Literal["attached", "all", "off"] = "attached"
+    timeout_seconds: float = Field(default=5.0, ge=0.5, le=30.0)
+
+    @field_validator("url")
+    @classmethod
+    def valid_ledger_url(cls, value: str) -> str:
+        if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in value):
+            raise ValueError("invalid_device_ledger_url")
+        parsed = urlsplit(value)
+        if (
+            parsed.scheme not in ("http", "https")
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise ValueError("invalid_device_ledger_url")
+        return value.rstrip("/")
+
+    @field_validator("token_file")
+    @classmethod
+    def absolute_token_file(cls, value: Path | None) -> Path | None:
+        if value is not None and (
+            not value.is_absolute() or ".." in value.parts or "\x00" in str(value)
+        ):
+            raise ValueError("absolute_device_ledger_token_file_required")
+        return value
+
+    @field_validator("host_id")
+    @classmethod
+    def safe_host_id(cls, value: str | None) -> str | None:
+        if value is not None and any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in value):
+            raise ValueError("invalid_device_ledger_host_id")
+        return value
+
+    @model_validator(mode="after")
+    def single_token_source(self) -> "DeviceLedgerSettings":
+        if self.token_env is not None and self.token_file is not None:
+            raise ValueError("use either token_env or token_file, not both")
+        return self
 
 
 class WebUISettings(BaseModel):
@@ -189,11 +246,13 @@ class Settings(BaseModel):
     serial: SerialSettings | None = None
     tunnel: TunnelMetadata | None = None
     webui: WebUISettings | None = None
+    device_ledger: DeviceLedgerSettings | None = None
 
     @model_validator(mode="after")
     def guard_real_mode(self) -> "Settings":
         has_serial_cfg = self.serial is not None or bool(self.devices)
-        if self.backend == "serial" and not has_serial_cfg:
+        has_ledger_adopt = self.device_ledger is not None and self.device_ledger.adopt_mode != "off"
+        if self.backend == "serial" and not (has_serial_cfg or has_ledger_adopt):
             raise ValueError("serial mode needs a registered device selector")
         if self.backend == "mock" and has_serial_cfg:
             raise ValueError("serial configuration is not accepted in mock mode")
