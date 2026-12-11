@@ -22,6 +22,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from .auth import AuthState
 from .broker import Broker, BrokerError
 from .config import Settings
+from .device_ledger import sync_and_adopt_settings
 from .http_diagnostics import (
     INGRESS_CONTEXT_KEY,
     DenialReason,
@@ -434,11 +435,21 @@ def resident_broker(
 ) -> Broker | RoutedBroker:
     """The broker the surface serves: the given one, one Broker, or a router per device.
 
-    Only a configuration with several `[devices.*]` builds the router; one device (or
-    `[serial]`) keeps the single Broker exactly as before.
+    Only a configuration with several `[devices.*]` or an active `[device_ledger]` builds
+    the router; one local device (or `[serial]`) keeps the single Broker exactly as before.
     """
     if broker is not None:
         return broker
+    if settings.device_ledger is not None:
+        resolution = sync_and_adopt_settings(settings)
+        return RoutedBroker(
+            MultiDeviceRouter(
+                resolution.settings,
+                serial_enabled=serial_enabled,
+                device_sources=resolution.device_sources,
+                last_seen_hosts=resolution.last_seen_hosts,
+            )
+        )
     if len(settings.effective_devices()) > 1:
         return RoutedBroker(MultiDeviceRouter(settings, serial_enabled=serial_enabled))
     return Broker(settings, serial_enabled=serial_enabled)
@@ -623,12 +634,19 @@ def create_app(
     authenticator = RequestAuth(holder, registry_holder)
     diagnostics = HTTPDiagnostics()
     # The operator API / Web Console serves one broker: the first registered device.
-    operator_resident = (
-        resident.router.default_broker if isinstance(resident, RoutedBroker) else resident
-    )
-    operator_app = OperatorAPI(
-        app, operator_resident, authenticator.authenticate, diagnostics=diagnostics.snapshot
-    )
+    operator_app: ASGIApp = app
+    if isinstance(resident, RoutedBroker):
+        if resident.router.brokers:
+            operator_app = OperatorAPI(
+                app,
+                resident.router.default_broker,
+                authenticator.authenticate,
+                diagnostics=diagnostics.snapshot,
+            )
+    else:
+        operator_app = OperatorAPI(
+            app, resident, authenticator.authenticate, diagnostics=diagnostics.snapshot
+        )
     guarded = LoopbackOnly(
         operator_app,
         settings.port,

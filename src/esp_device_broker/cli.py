@@ -17,6 +17,7 @@ from .broker import BrokerError
 from .broker_link import DEFAULT_BROKER_URL
 from .client import call, connect, validate_url
 from .config import load_settings
+from .device_ledger import LedgerError, run_ledger_command, scan_and_register_devices
 from .history_archive import DEFAULT_KEEP_LATEST, HistoryArchiveError, archive_history
 from .key_operator import KeyOperatorError
 from .key_operator import run as manage_keys
@@ -217,6 +218,42 @@ def parser() -> argparse.ArgumentParser:
         "--dry-run", action="store_true", help="Report what would move; change nothing"
     )
     sub.add_parser("ports", help="Explicit read-only USB metadata inventory; never opens a port")
+    ledger = sub.add_parser(
+        "ledger",
+        help="Sync portable devices with mcp-gateway's generic shared KV store",
+    )
+    ledger.add_argument("ledger_action", choices=("list", "push", "sync", "delete"))
+    ledger.add_argument(
+        "--config", type=Path, required=True, help="Broker TOML with [device_ledger]"
+    )
+    ledger.add_argument(
+        "--write",
+        action="store_true",
+        help="sync: append adopted ledger devices into the local TOML config",
+    )
+    ledger.add_argument(
+        "--all",
+        dest="adopt_all",
+        action="store_true",
+        help="sync: adopt all ledger devices even if not currently attached via USB",
+    )
+    ledger.add_argument("--device-id", help="delete: device_id to remove from the shared ledger")
+    devices_cmd = sub.add_parser(
+        "devices",
+        help="Scan connected USB serial devices and optionally register them in local TOML",
+    )
+    devices_cmd.add_argument("devices_action", choices=("scan",))
+    devices_cmd.add_argument("--config", type=Path, required=True, help="Local broker TOML")
+    devices_cmd.add_argument(
+        "--register",
+        action="store_true",
+        help="Append unregistered connected USB devices to the local TOML",
+    )
+    devices_cmd.add_argument(
+        "--push",
+        action="store_true",
+        help="Also push portable devices to [device_ledger] after scanning/registering",
+    )
     demo = sub.add_parser("demo", help="Two actual MCP clients compete for the same MOCK device")
     demo.add_argument(
         "--recording", action="store_true", help="Pace synthetic demo for ~20 seconds"
@@ -494,6 +531,24 @@ def main() -> None:
             output(acknowledge_device_request_recovery(args.state_dir, args.request_id))
         elif args.command == "ports":
             output(inventory_json())
+        elif args.command == "ledger":
+            output(
+                run_ledger_command(
+                    args.ledger_action,
+                    args.config,
+                    write=args.write,
+                    adopt_all=args.adopt_all,
+                    device_id=args.device_id,
+                )
+            )
+        elif args.command == "devices":
+            output(
+                scan_and_register_devices(
+                    args.config,
+                    register=args.register,
+                    push=args.push,
+                )
+            )
         elif args.command == "review":
             output(acknowledge_recovery(args.state_dir, args.job))
         elif args.command == "archive":
@@ -510,6 +565,7 @@ def main() -> None:
         OperatorClientError,
         HistoryArchiveError,
         KeyOperatorError,
+        LedgerError,
     ) as error:
         # Each of these carries only a fixed, sanitized message.
         print(f"Request failed: {error}", file=sys.stderr)

@@ -34,15 +34,21 @@ class MultiDeviceRouter:
         ports_provider: Callable[[], list[PortInfo]] = enumerate_ports,
         backend_factory: Callable[[str, DeviceRegistration], Backend] | None = None,
         lock_root: Path | None = None,
+        device_sources: dict[str, str] | None = None,
+        last_seen_hosts: dict[str, str] | None = None,
     ) -> None:
         self.settings = settings
         self.clock = clock
         self._ports_provider = ports_provider
+        self._device_sources = dict(device_sources) if device_sources is not None else None
+        self._last_seen_hosts = dict(last_seen_hosts) if last_seen_hosts is not None else None
         self.lease_pool = MultiDeviceLeaseManager()
         self.registrations: dict[str, DeviceRegistration] = settings.effective_devices()
         self.brokers: dict[str, Broker] = {}
 
         if not self.registrations:
+            if settings.backend == "serial":
+                return
             # Mock single-device mode
             broker = Broker(
                 settings,
@@ -175,7 +181,7 @@ class MultiDeviceRouter:
             rollback_view = (
                 broker._store().rollback_state(device_id) if broker.store is not None else None
             )
-            items[device_id] = {
+            entry: dict[str, Any] = {
                 "device_id": device_id,
                 "role": reg.role if reg else "board",
                 "target": reg.target if reg else "mock",
@@ -187,6 +193,11 @@ class MultiDeviceRouter:
                 "lease": lease_view,
                 "rollback": rollback_view,
             }
+            if self._device_sources is not None:
+                entry["source"] = self._device_sources.get(device_id, "local")
+            if self._last_seen_hosts is not None and device_id in self._last_seen_hosts:
+                entry["last_seen_host"] = self._last_seen_hosts[device_id]
+            items[device_id] = entry
         return {
             "ok": True,
             "device_count": len(items),
