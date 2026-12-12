@@ -66,3 +66,34 @@ class IDF601SecurityTests(unittest.TestCase):
         del config["BOOTLOADER_APP_ROLLBACK_ENABLE"]
         with self.assertRaises(BuildSecurityConfigError):
             interpret_idf601_security(config)
+
+    def test_ordinary_idf61_s3_derived_fields(self):
+        from esp_device_broker.flash_security import validate_build_security
+
+        config = self.fixture() | {
+            "IDF_TARGET": "esp32s3",
+            "SECURE_BOOT_IMAGE_DIGEST_LEN": 32,
+            "SECURE_BOOT_ROM_FAST_WAKE_RESERVE_SIZE": 0,
+            "BOOT_ROM_LOG_ALWAYS_ON": True,
+        }
+        validate_build_security(config)
+        cases = (
+            {"IDF_TARGET": "esp32c3"},
+            {"SECURE_BOOT_IMAGE_DIGEST_LEN": 48},
+            {"SECURE_BOOT_IMAGE_DIGEST_LEN": 32.0},
+            {"SECURE_BOOT_ROM_FAST_WAKE_RESERVE_SIZE": False},
+            {"SECURE_BOOT_ROM_FAST_WAKE_RESERVE_SIZE": 32},
+            {"SECURE_BOOT_FUTURE_ENABLED": True},
+            {"SECURE_BOOT": True},
+        )
+        for change in cases:
+            with self.subTest(change=change), self.assertRaises(BuildSecurityConfigError):
+                interpret_idf601_security(config | change)
+
+        with self.assertRaises(ValueError):
+            validate_build_security(config | {"SECURE_FLASH_ENC_ENABLED": True})
+        with self.assertRaises(ValueError):
+            validate_build_security(config | {"BOOT_ROM_LOG_ALWAYS_OFF": True})
+        del config["SECURE_BOOT_IMAGE_DIGEST_LEN"]
+        with self.assertRaises(BuildSecurityConfigError):
+            interpret_idf601_security(config)
