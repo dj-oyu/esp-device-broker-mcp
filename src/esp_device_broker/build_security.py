@@ -1,4 +1,4 @@
-"""ESP-IDF 6.0.1 generated security policy interpretation; no I/O or flash grant.
+"""Generated security policy interpretation; no I/O or flash grant.
 
 Dependencies and capability definitions:
 https://github.com/espressif/esp-idf/blob/v6.0.1/components/bootloader/Kconfig.app_rollback
@@ -100,6 +100,14 @@ SCALAR_OPTIONS = {
 }
 
 
+# v6.1 Kconfig derives these for ESP32-S3 with Secure Boot disabled.
+# Recognize only the ordinary (SHA-256, no ROM fast-wake reserve) pair.
+_IDF61_S3_DERIVED = {
+    "SECURE_BOOT_IMAGE_DIGEST_LEN": 32,
+    "SECURE_BOOT_ROM_FAST_WAKE_RESERVE_SIZE": 0,
+}
+
+
 def _explicit_bool(config: dict[str, Any], key: str) -> bool:
     value = config.get(key)
     if type(value) is not bool:
@@ -127,9 +135,21 @@ def interpret_idf601_security(config: dict[str, Any]) -> dict[str, Any]:
             rollback = _explicit_bool(config, "BOOTLOADER_APP_ROLLBACK_ENABLE")
             if antirollback and not rollback:
                 raise BuildSecurityConfigError()
+    derived = _IDF61_S3_DERIVED.keys() & config.keys()
+    if derived and (
+        config.get("IDF_TARGET") != "esp32s3"
+        or boot
+        or any(
+            type(config.get(key)) is not int or config[key] != expected
+            for key, expected in _IDF61_S3_DERIVED.items()
+        )
+    ):
+        raise BuildSecurityConfigError()
     additional = False
     for key, value in config.items():
         if not key.startswith(PROTECTED_PREFIXES):
+            continue
+        if key in derived:
             continue
         if key in SCALAR_OPTIONS:
             if type(value) is not SCALAR_OPTIONS[key]:
