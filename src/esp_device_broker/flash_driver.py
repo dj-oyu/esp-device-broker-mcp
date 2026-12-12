@@ -42,7 +42,11 @@ def boot_verification_reason(
     prefix = metadata.get("elf_sha256_prefix")
     if metadata.get("status") != "observed":
         return "startup_identity_unverified"
-    if (metadata.get("idf_version") or "").removeprefix("v") != expected_idf:
+    reported_idf = (metadata.get("idf_version") or "").removeprefix("v")
+    # ESP-IDF can report a patch-zero release as major.minor in startup logs.
+    if reported_idf != expected_idf and not (
+        expected_idf.endswith(".0") and reported_idf == expected_idf.removesuffix(".0")
+    ):
         return "idf_version_mismatch"
     if (
         not isinstance(prefix, str)
@@ -510,7 +514,7 @@ class NativeFlashDriver:
         self._authority()
         return {
             "boot_observed": metadata["status"] == "observed",
-            "idf_version": (metadata["idf_version"] or "").removeprefix("v"),
+            "idf_version": expected_idf,
             "target": target,
             "elf_sha256_prefix": metadata["elf_sha256_prefix"],
         }

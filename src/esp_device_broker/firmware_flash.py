@@ -1071,7 +1071,13 @@ class FirmwareFlash:
             raise
         finally:
             try:
-                self._retain_boot_evidence(log, driver, plan["expected_elf_sha256"], failure_code)
+                self._retain_boot_evidence(
+                    log,
+                    driver,
+                    plan["expected_elf_sha256"],
+                    failure_code,
+                    expected_idf=plan["expected_idf"],
+                )
             except Exception:
                 # Diagnostic delivery must never replace the operation/close failure.
                 pass
@@ -1081,7 +1087,12 @@ class FirmwareFlash:
 
     @staticmethod
     def _retain_boot_evidence(
-        log: BuildLogs, driver: Any, expected: str | None, failure_code: str | None
+        log: BuildLogs,
+        driver: Any,
+        expected: str | None,
+        failure_code: str | None,
+        *,
+        expected_idf: str,
     ) -> None:
         observation = getattr(driver, "last_observation", None)
         attempt = getattr(driver, "last_boot_attempt", None)
@@ -1099,7 +1110,9 @@ class FirmwareFlash:
             "recorded_utc": datetime.now(UTC).isoformat(timespec="milliseconds"),
             "operation_failure_code": failure_code,
             "attempt": attempt.metadata() if attempt is not None else None,
-            "verification_reason": boot_verification_reason(observation, expected),
+            "verification_reason": boot_verification_reason(
+                observation, expected, expected_idf=expected_idf
+            ),
             "observation": observation.metadata() if observation is not None else None,
         }
         # No private boot text or metadata may escape to the broker stderr sink.
