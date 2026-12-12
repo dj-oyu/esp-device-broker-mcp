@@ -78,6 +78,26 @@ class DriverBootTests(unittest.TestCase):
         self.assertFalse(driver.uncertain)
         self.assertEqual(ports[0].opens, ports[0].closes)
 
+    def test_patch_zero_can_be_omitted_from_the_startup_version(self):
+        driver, _, ports, _ = self.make_driver()
+        ports[0].chunks = deque([STARTUP.replace(b"v5.5-test", b"v6.1")])
+        driver.expected_idf = "6.1.0"
+
+        summary = driver.boot()
+
+        self.assertEqual(summary["idf_version"], "6.1.0")
+        self.assertEqual(summary["elf_sha256_prefix"], "abcdef0123456789")
+        self.assertEqual(ports[0].writes, [])
+
+    def test_omitted_patch_never_matches_a_nonzero_patch(self):
+        driver, _, ports, _ = self.make_driver()
+        ports[0].chunks = deque([STARTUP.replace(b"v5.5-test", b"v6.1")])
+        driver.expected_idf = "6.1.1"
+
+        with self.assertRaises(FlashFailure):
+            driver.boot()
+        self.assertEqual(ports[0].writes, [])
+
     def test_wrong_or_missing_boot_evidence_never_sends_hello_keys(self):
         for startup in (
             STARTUP.replace(b"v5.5-test", b"v6.0.2"),
