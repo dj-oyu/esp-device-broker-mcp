@@ -45,6 +45,39 @@ launcher's readiness check times out and says so; nothing is stopped. For the Tu
 exe's own Tunnel preflight reports the profile's broker URL, and a mismatch with `-Url` is
 refused before anything starts.
 
+## Resident broker at logon (no window)
+
+For a broker that should always be up while you are signed in (for example behind
+`mcp-node-agent` -> `mcp-gateway`), use the resident supervisor instead of the interactive
+launchers. The broker does not depend on `mcp-node-agent`; the agent only connects to it.
+
+```powershell
+# Register once (elevated only if you replace a task that was created elevated)
+& '.\Install-BrokerServiceTask.ps1' -Exe 'C:\path\to\esp-broker.exe' -Profile 'C:\path\to\device.local.toml' -Port 8765 -WebUIPort 8771 -Start
+
+# Remove the task (a running broker is left running)
+& '.\Install-BrokerServiceTask.ps1' -Uninstall
+```
+
+`Start-BrokerService.ps1` (what the task runs):
+
+- Prints and logs its name and version on start: script SHA-256, the git commit of this
+  checkout (`-dirty` when tracked files are modified) and the exe SHA-256.
+- Starts `serve` with fresh process-only tokens, then `webui` without `BROKER_*` variables,
+  hidden, and restarts either one `-RestartDelaySeconds` (default 30) after it exits. It never
+  starts a second `serve` while something listens on `-Port`.
+- One supervisor per profile. When a supervisor, a `serve` for the same profile or a listener on
+  `-Port` already exists it stops nothing by default: an interactive console asks `[y/N]` (No
+  after 60 s); the task (`-NonInteractive`) logs and exits with code 3. `-Force` takes over
+  without asking, but a takeover is always refused (exit 5) while device work
+  (flash/build/backup/restore) runs under the existing broker.
+- Logs to `<profile folder>\logs` (`service-YYYYMMDD.log`, per-start `serve-*`/`webui-*`
+  stdout/stderr), keeping 14 days.
+
+The task runs `conhost.exe --headless powershell.exe -NonInteractive -File Start-BrokerService.ps1 ...`
+at logon. `-WindowStyle Hidden` alone is not enough when Windows Terminal is the default
+terminal: it leaves an empty window.
+
 ## What the exe decides (and what you see when it refuses)
 
 - Backend, host/port, state directory and `[tunnel]` come from the profile and are checked by
