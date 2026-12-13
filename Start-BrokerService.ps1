@@ -17,7 +17,10 @@ script is meant to run hidden for the whole logon session (see Install-BrokerSer
   worker (flash/build/backup/restore) runs under the existing broker: that is always refused.
 - Starts "serve" with fresh process-only tokens (never printed or saved; removed from this
   process environment right after the child starts), then "webui" without BROKER_* variables.
-- Restarts serve/webui after -RestartDelaySeconds when they exit. Never starts a second serve
+- Restarts serve/webui after -RestartDelaySeconds when they exit. The delay doubles for each
+  consecutive failure up to -MaxRestartDelaySeconds and resets after a child ran for at least
+  -StableSeconds, so a permanent error does not restart (and log) forever at full rate.
+  After fixing a configuration error, restart the task to retry at once. Never starts a second serve
   while something else listens on -Port.
 - Logs to <profile folder>\logs (or -LogDir): service-YYYYMMDD.log plus per-start child
   stdout/stderr files. Files older than 14 days are removed.
@@ -36,6 +39,8 @@ param(
     [string]$KeyRegistry = '',
     [string]$LogDir = '',
     [ValidateRange(5, 600)][int]$RestartDelaySeconds = 30,
+    [ValidateRange(5, 3600)][int]$MaxRestartDelaySeconds = 900,
+    [ValidateRange(5, 3600)][int]$StableSeconds = 300,
     [switch]$Force
 )
 
@@ -265,6 +270,18 @@ function Start-WebUI {
     return (Start-Child 'webui' ('webui --config ' + (Quote-Argument $profilePath)))
 }
 
+# Consecutive failures including this exit; a run of at least -StableSeconds starts over at 1.
+function Get-FailureCount([int]$Previous, $Process) {
+    if (($Process.ExitTime - $Process.StartTime).TotalSeconds -ge $StableSeconds) { return 1 }
+    return ($Previous + 1)
+}
+function Get-RestartDelay([int]$Failures) {
+    $limit = [Math]::Max($RestartDelaySeconds, $MaxRestartDelaySeconds)
+    return [int][Math]::Min($limit, $RestartDelaySeconds * [Math]::Pow(2, [Math]::Min($Failures, 16) - 1))
+}
+
+$serveFailures = 0
+$webuiFailures = 0
 $serveProc = $null
 $webuiProc = $null
 $serveRetryAt = Get-Date
@@ -273,9 +290,11 @@ $foreignLogged = $false
 try {
     while ($true) {
         if ($serveProc -and $serveProc.HasExited) {
-            Write-Log ('serve pid={0} exited (code {1}); restarting in {2}s' -f $serveProc.Id, $serveProc.ExitCode, $RestartDelaySeconds)
+            $serveFailures = Get-FailureCount $serveFailures $serveProc
+            $delay = Get-RestartDelay $serveFailures
+            Write-Log ('serve pid={0} exited (code {1}, consecutive {2}); restarting in {3}s' -f $serveProc.Id, $serveProc.ExitCode, $serveFailures, $delay)
             $serveProc = $null
-            $serveRetryAt = (Get-Date).AddSeconds($RestartDelaySeconds)
+            $serveRetryAt = (Get-Date).AddSeconds($delay)
         }
         if (!$serveProc -and (Get-Date) -ge $serveRetryAt) {
             if (Test-Listener $Port) {
@@ -294,9 +313,11 @@ try {
         }
         if (!$NoWebUI) {
             if ($webuiProc -and $webuiProc.HasExited) {
-                Write-Log ('webui pid={0} exited (code {1}); restarting in {2}s' -f $webuiProc.Id, $webuiProc.ExitCode, $RestartDelaySeconds)
+                $webuiFailures = Get-FailureCount $webuiFailures $webuiProc
+                $delay = Get-RestartDelay $webuiFailures
+                Write-Log ('webui pid={0} exited (code {1}, consecutive {2}); restarting in {3}s' -f $webuiProc.Id, $webuiProc.ExitCode, $webuiFailures, $delay)
                 $webuiProc = $null
-                $webuiRetryAt = (Get-Date).AddSeconds($RestartDelaySeconds)
+                $webuiRetryAt = (Get-Date).AddSeconds($delay)
             }
             if (!$webuiProc -and $serveProc -and (Get-Date) -ge $webuiRetryAt -and (Test-Listener $Port) -and !(Test-Listener $WebUIPort)) {
                 $webuiProc = Start-WebUI
