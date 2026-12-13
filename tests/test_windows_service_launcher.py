@@ -82,6 +82,17 @@ def test_children_are_hidden_and_never_doubled_on_the_port():
     assert loop.index("if (Test-Listener $Port) {") < loop.index("$serveProc = Start-Serve")
 
 
+def test_repeated_failures_back_off_for_both_children():
+    text = service()
+    assert "$MaxRestartDelaySeconds = 900" in text and "$StableSeconds = 300" in text
+    delay = text.split("function Get-RestartDelay", 1)[1].split("\n}\n", 1)[0]
+    assert "[Math]::Pow(2," in delay and "[Math]::Min($limit," in delay
+    loop = text.split("while ($true) {", 1)[1]
+    for child in ("serve", "webui"):
+        assert f"Get-RestartDelay ${child}Failures" in loop
+        assert f"${child}RetryAt = (Get-Date).AddSeconds($delay)" in loop
+
+
 def test_task_is_headless_non_interactive_and_never_forces():
     text = installer()
     assert "conhost.exe" in text and "'--headless '" in text

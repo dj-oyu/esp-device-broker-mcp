@@ -64,7 +64,10 @@ launchers. The broker does not depend on `mcp-node-agent`; the agent only connec
 - Prints and logs its name and version on start: script SHA-256, the git commit of this
   checkout (`-dirty` when tracked files are modified) and the exe SHA-256.
 - Starts `serve` with fresh process-only tokens, then `webui` without `BROKER_*` variables,
-  hidden, and restarts either one `-RestartDelaySeconds` (default 30) after it exits. It never
+  hidden, and restarts either one `-RestartDelaySeconds` (default 30) after it exits. The
+  delay doubles for each consecutive failure up to `-MaxRestartDelaySeconds` (default 900) and
+  resets after a run of at least `-StableSeconds` (default 300); after fixing a configuration
+  error, restart the task to retry at once. It never
   starts a second `serve` while something listens on `-Port`.
 - One supervisor per profile. When a supervisor, a `serve` for the same profile or a listener on
   `-Port` already exists it stops nothing by default: an interactive console asks `[y/N]` (No
