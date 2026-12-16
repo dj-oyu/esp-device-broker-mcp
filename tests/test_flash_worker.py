@@ -44,6 +44,9 @@ class FakeChip:
     def read_mac(self):
         return (1, 2, 3, 4, 5, 6)
 
+    def flash_set_parameters(self, size):
+        self.md5_calls.append(("size", size))
+
     def flash_md5sum(self, addr, size):
         # The ROM replies with 32 hex characters (upper or lower case).
         self.md5_calls.append((addr, size))
@@ -141,7 +144,7 @@ class WorkerTests(unittest.TestCase):
     def test_md5_hashes_each_range_on_the_chip_without_a_bulk_read(self):
         ranges = [{"offset": 0, "size": 128}, {"offset": 4096, "size": 64}]
         result = run_job(dict(self.job, action="md5", ranges=ranges), self.root, self.tool)
-        self.assertEqual(self.chip.md5_calls, [(0, 128), (4096, 64)])
+        self.assertEqual(self.chip.md5_calls, [("size", 2097152), (0, 128), (4096, 64)])
         self.assertEqual(
             result["md5"],
             [hashlib.md5(b"x" * 128).hexdigest(), hashlib.md5(b"x" * 64).hexdigest()],

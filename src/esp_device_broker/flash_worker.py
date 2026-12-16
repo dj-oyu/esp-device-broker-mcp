@@ -235,7 +235,10 @@ def run_job(
                 result.update(bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
             elif job["action"] == "md5":
                 # The ROM's SPI_FLASH_MD5 hashes flash on the chip and returns hex text;
-                # no stub, no bulk transfer of the flash bytes over USB.
+                # no stub, no bulk transfer of the flash bytes over USB. Without the stub
+                # the ROM needs the flash size first (as esptool's ROM read/write do);
+                # otherwise it answers "Flash read error" (0x0109).
+                esp.flash_set_parameters(capacity)
                 digests = []
                 for offset, size in _md5_ranges(job, capacity):
                     digest = esp.flash_md5sum(offset, size)
