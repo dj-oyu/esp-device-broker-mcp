@@ -44,10 +44,15 @@ class _Counting(FakeDriver):
     def __init__(self):
         super().__init__()
         self.reads: list[tuple[int, int]] = []
+        self.md5s: list[tuple[tuple[int, int], ...]] = []
 
     def read(self, offset, size):
         self.reads.append((offset, size))
         return super().read(offset, size)
+
+    def md5(self, ranges):
+        self.md5s.append(tuple(ranges))
+        return super().md5(ranges)
 
 
 def _lifecycle_case(case):
@@ -141,12 +146,13 @@ def test_lifecycle_failure_is_terminal_without_retry_or_rollback(case):
     if case == "flash_readback_mismatch":
         # The (corrupted) new bytes stay installed: no rollback/second write.
         assert bytes(driver.data[OFFSET + 1 : OFFSET + len(new_image)]) == new_image[1:]
-        # Exactly one readback of the written segment; the read is not retried.
-        assert driver.reads == [(OFFSET, 160), (OFFSET, len(new_image))]
-    elif case == "flash_lkg_prewrite_mismatch":
+        # Exactly one device MD5 of the written segment; it is not retried.
         assert driver.reads == [(OFFSET, 160)]
+        assert driver.md5s == [((OFFSET, len(new_image)),)]
+    elif case == "flash_lkg_prewrite_mismatch":
+        assert driver.reads == [(OFFSET, 160)] and driver.md5s == []
     else:
-        assert driver.reads == []
+        assert driver.reads == [] and driver.md5s == []
 
 
 def test_lkg_prewrite_fence_stops_at_first_changed_segment():

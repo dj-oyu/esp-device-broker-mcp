@@ -32,6 +32,8 @@ class FakeChip:
         self._port = FakePort()
         self.flags = {"SECURE_BOOT_EN": False, "SECURE_DOWNLOAD_ENABLE": False}
         self.crypt_count = 0
+        self.md5_calls = []
+        self.md5_reply = None
 
     def get_security_info(self, cache=False):
         return {"parsed_flags": self.flags, "flash_crypt_cnt": self.crypt_count}
@@ -41,6 +43,14 @@ class FakeChip:
 
     def read_mac(self):
         return (1, 2, 3, 4, 5, 6)
+
+    def flash_set_parameters(self, size):
+        self.md5_calls.append(("size", size))
+
+    def flash_md5sum(self, addr, size):
+        # The ROM replies with 32 hex characters (upper or lower case).
+        self.md5_calls.append((addr, size))
+        return self.md5_reply or hashlib.md5(b"x" * size).hexdigest().upper()
 
 
 class WorkerTests(unittest.TestCase):
@@ -130,6 +140,43 @@ class WorkerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 run_job(job, self.root, self.tool)
         self.assertEqual(self.calls, [])
+
+    def test_md5_hashes_each_range_on_the_chip_without_a_bulk_read(self):
+        ranges = [{"offset": 0, "size": 128}, {"offset": 4096, "size": 64}]
+        result = run_job(dict(self.job, action="md5", ranges=ranges), self.root, self.tool)
+        self.assertEqual(self.chip.md5_calls, [("size", 2097152), (0, 128), (4096, 64)])
+        self.assertEqual(
+            result["md5"],
+            [hashlib.md5(b"x" * 128).hexdigest(), hashlib.md5(b"x" * 64).hexdigest()],
+        )
+        self.assertFalse((self.root / "read.bin").exists())
+        self.assertEqual(self.writes, [])
+
+    def test_md5_rejects_bad_ranges_before_device_open_and_bad_replies(self):
+        for ranges in (
+            [],
+            [{"offset": 0xFFF000, "size": 8192}],
+            [{"offset": -1, "size": 1}],
+            [{"offset": 0, "size": 0}],
+            [{"offset": 0}],
+            ["0:1"],
+            [{"offset": 0, "size": 1}] * 17,
+        ):
+            with self.assertRaises(ValueError):
+                run_job(
+                    dict(self.job, action="md5", flash_bytes=16777216, ranges=ranges),
+                    self.root,
+                    self.tool,
+                )
+        self.assertEqual(self.calls, [])
+        self.chip.md5_reply = "not-a-digest"
+        with self.assertRaises(ValueError):
+            run_job(
+                dict(self.job, action="md5", ranges=[{"offset": 0, "size": 1}]),
+                self.root,
+                self.tool,
+            )
+        self.assertFalse(self.chip._port.is_open)
 
     def test_read_output_is_private_binary_with_hash_receipt(self):
         result = run_job(dict(self.job, action="read", offset=0, size=128), self.root, self.tool)

@@ -75,13 +75,33 @@ def _inside(root: Path, name: str) -> Path:
     return path
 
 
+def _md5_ranges(job: dict[str, Any], capacity: int) -> list[tuple[int, int]]:
+    records = job.get("ranges")
+    if not isinstance(records, list) or not 1 <= len(records) <= 16:
+        raise ValueError("invalid_internal_md5_ranges")
+    ranges = []
+    for record in records:
+        offset, size = (
+            (record.get("offset"), record.get("size")) if isinstance(record, dict) else (None, None)
+        )
+        if (
+            type(offset) is not int
+            or type(size) is not int
+            or not 0 <= offset < capacity
+            or not 0 < size <= min(capacity, 0x1000000) - offset
+        ):
+            raise ValueError("invalid_internal_md5_ranges")
+        ranges.append((offset, size))
+    return ranges
+
+
 def run_job(
     job: dict[str, Any],
     root: Path,
     tool: Any,
     progress_emit: Callable[[int, int], None] | None = None,
 ) -> dict[str, Any]:
-    if tool.__version__ != "5.1.0" or job.get("action") not in ("probe", "read", "write"):
+    if tool.__version__ != "5.1.0" or job.get("action") not in ("probe", "read", "md5", "write"):
         raise ValueError("unsupported_external_flash_tool")
     port = job.get("port")
     capacity = job.get("flash_bytes")
@@ -98,6 +118,8 @@ def run_job(
             or not 0 < size <= min(capacity, 0x1000000) - offset
         ):
             raise ValueError("invalid_internal_read_range")
+    elif job["action"] == "md5":
+        _md5_ranges(job, capacity)
     elif job["action"] == "write":
         records = job.get("segments")
         if not isinstance(records, list) or not 1 <= len(records) <= 16:
@@ -211,6 +233,22 @@ def run_job(
                 with os.fdopen(descriptor, "wb") as handle:
                     handle.write(data)
                 result.update(bytes=len(data), sha256=hashlib.sha256(data).hexdigest())
+            elif job["action"] == "md5":
+                # The ROM's SPI_FLASH_MD5 hashes flash on the chip and returns hex text;
+                # no stub, no bulk transfer of the flash bytes over USB. Without the stub
+                # the ROM needs the flash size first (as esptool's ROM read/write do);
+                # otherwise it answers "Flash read error" (0x0109).
+                esp.flash_set_parameters(capacity)
+                digests = []
+                for offset, size in _md5_ranges(job, capacity):
+                    digest = esp.flash_md5sum(offset, size)
+                    if (
+                        not isinstance(digest, str)
+                        or re.fullmatch(r"[0-9a-fA-F]{32}", digest) is None
+                    ):
+                        raise ValueError("flash_md5_invalid")
+                    digests.append(digest.lower())
+                result.update(md5=digests)
             elif job["action"] == "write":
                 if expected is None:
                     raise ValueError("device_bound_write_required")
