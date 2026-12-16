@@ -66,12 +66,17 @@ class _Counting(FakeDriver):
     def __init__(self):
         super().__init__()
         self.reads: list[tuple[int, int]] = []
+        self.md5s: list[tuple[tuple[int, int], ...]] = []
         self.calls: list[str] = []
         self.callback = self.calls.append
 
     def read(self, offset, size):
         self.reads.append((offset, size))
         return super().read(offset, size)
+
+    def md5(self, ranges):
+        self.md5s.append(tuple(ranges))
+        return super().md5(ranges)
 
 
 def _run(driver, plan=None, **kwargs):
@@ -106,8 +111,8 @@ def test_lifecycle_flashes_without_fence_and_binds_the_probed_device(device_cont
     receipt, data, summary = run()
     assert receipt is None and data is None
     assert driver.writes == 1
-    # Only the full readback of the written segment; no pre-write comparison read.
-    assert driver.reads == [(OFFSET, len(IMAGE))]
+    # Only the device MD5 of the written segment; no pre-write comparison read.
+    assert driver.reads == [] and driver.md5s == [((OFFSET, len(IMAGE)),)]
     assert "flash_backup_prewrite_check" not in stages
     assert stages == [
         "flash_security_probe",
@@ -170,7 +175,7 @@ def test_lifecycle_never_writes_when_the_probe_cannot_identify_the_device(identi
     _, _, run = _run(driver)
     with pytest.raises(FlashFailure, match="^device_security_or_identity_not_verified$"):
         run()
-    assert driver.writes == 0 and driver.reads == [] and driver.closed
+    assert driver.writes == 0 and driver.reads == [] and driver.md5s == [] and driver.closed
 
 
 @pytest.mark.parametrize(
@@ -265,6 +270,16 @@ class _NativeHarness:
                 data = (cwd / record["name"]).read_bytes()
                 self.flash[record["offset"] : record["offset"] + len(data)] = data
             result = {"ok": True}
+        elif payload["action"] == "md5":
+            result = {
+                "ok": True,
+                "md5": [
+                    hashlib.md5(
+                        bytes(self.flash[r["offset"] : r["offset"] + r["size"]])
+                    ).hexdigest()
+                    for r in payload["ranges"]
+                ],
+            }
         else:
             data = bytes(self.flash[payload["offset"] : payload["offset"] + payload["size"]])
             (cwd / "read.bin").write_bytes(data)
@@ -301,10 +316,10 @@ def test_native_driver_refuses_a_different_device_after_the_write(swap):
         )
         if swap == "readback":
             assert raised.value.code == "flash_native_failed_needs_review"
-            assert actions == ["probe", "write", "read"]
+            assert actions == ["probe", "write", "md5"]
         else:
             assert raised.value.code == "flash_boot_device_changed"
-            assert actions == ["probe", "write", "read"]
+            assert actions == ["probe", "write", "md5"]
 
 
 # ---------------------------------------------------------------------------
@@ -451,7 +466,15 @@ async def test_flash_without_recovery_point_commits_the_build_as_lkg(env, state,
         reads.append((offset, size))
         return original_read(offset, size)
 
+    md5s = []
+    original_md5 = env.driver.md5
+
+    def md5(ranges):
+        md5s.append(tuple(ranges))
+        return original_md5(ranges)
+
     env.driver.read = read
+    env.driver.md5 = md5
     prepared = env.prepare("no-baseline", build_job_id="build-one")
     plan = prepared["plan"]
     assert plan["recovery_kind"] == "none"
@@ -464,9 +487,9 @@ async def test_flash_without_recovery_point_commits_the_build_as_lkg(env, state,
     after = characterization._durable(env)
     assert after["writes"] == before["writes"] + 1
     assert after["seq"] == before["seq"] + 1
-    # Only the full readback of the three written segments (bootloader, table,
+    # Only one device MD5 over the three written segments (bootloader, table,
     # app); no pre-write comparison read of the current device bytes.
-    assert len(reads) == 3
+    assert reads == [] and len(md5s) == 1 and len(md5s[0]) == 3
     current = env.store.firmware_current("fixture")
     assert current["completed_job"] == "no-baseline"
     assert current["kind"] == "artifact_bundle"

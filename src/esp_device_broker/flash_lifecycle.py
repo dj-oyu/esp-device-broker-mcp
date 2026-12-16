@@ -137,6 +137,7 @@ class FlashDriver(Protocol):
 
     def probe(self) -> SecurityReceipt: ...
     def read(self, offset: int, size: int) -> bytes: ...
+    def md5(self, ranges: tuple[tuple[int, int], ...]) -> tuple[str, ...]: ...
     def write(self, segments: tuple[tuple[int, bytes], ...]) -> None: ...
     def boot(self) -> dict[str, Any]: ...
     def stop(self) -> None: ...
@@ -352,11 +353,16 @@ class FlashLifecycle:
                 self.driver.write(segments)
                 self._live(live)
                 stage("flash_readback_verify")
-                for offset, data in segments:
-                    self._live(live)
-                    actual = self.driver.read(offset, len(data))
-                    if hashlib.sha256(actual).digest() != hashlib.sha256(data).digest():
-                        raise FlashFailure("flash_readback_mismatch_needs_review")
+                # The chip's ROM hashes each written range (SPI_FLASH_MD5). This checks
+                # for corrupted or missing writes; a full ROM read of the same bytes runs
+                # at about 1 KB/s and would exceed the read deadline for MB-sized images.
+                self._live(live)
+                digests = self.driver.md5(tuple((offset, len(data)) for offset, data in segments))
+                if len(digests) != len(segments) or any(
+                    digest != hashlib.md5(data, usedforsecurity=False).hexdigest()
+                    for digest, (_, data) in zip(digests, segments, strict=False)
+                ):
+                    raise FlashFailure("flash_readback_mismatch_needs_review")
                 stage("flash_boot_observe")
                 self._live(live)
                 summary = self.driver.boot()
@@ -393,7 +399,7 @@ class FlashLifecycle:
                         "boot_log_matches_expected_artifact": True,
                         "observed_elf_sha256_prefix": summary["elf_sha256_prefix"],
                         "observed_idf_version": expected_idf,
-                        "verification_basis": "full_segment_sha256_readback_and_boot_elf_prefix",
+                        "verification_basis": "device_md5_readback_and_boot_elf_prefix",
                         "boot_text_is_cryptographic_proof": False,
                     },
                 )

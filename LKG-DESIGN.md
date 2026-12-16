@@ -7,7 +7,7 @@ Runtime integration is in progress; this PR is not ready for hardware use.
 - Persist the exact written BIN bytes and manifest/security/full ELF evidence in
   private content-addressed storage. Reuse identical objects by SHA-256. Build RAM
   cache eviction or build-folder cleanup must not remove retained recovery bytes.
-- Promote only after successful write, exact readback, same-device expected
+- Promote only after successful write, device MD5 readback, same-device expected
   IDF/ELF boot evidence, confirmed close, and final lease/principal checks.
 - The broker's final successful-job transaction updates the durable pointer;
   the IO worker only stages immutable candidates. Cancel, crash, failed verification
@@ -27,7 +27,7 @@ Since 2026-10-25 (owner decision) a flash does not require an LKG or a backup. A
 flash that names neither `lkg_receipt` nor `backup_job_id` uses
 `recovery_kind: "none"`: no LKG/backup lookup, no recovery-bytes check, no
 pre-write fence and no previous-layout match; data compatibility is not checked.
-The device identity comes from the pre-write probe. Write, full readback, boot
+The device identity comes from the pre-write probe. Write, device MD5 readback, boot
 ELF/IDF, confirmed close, final authority and the atomic LKG commit are unchanged,
 so the flashed build becomes the device's LKG with the flash job id as its
 `baseline`. A pre-write recovery fence applies only when a baseline is named

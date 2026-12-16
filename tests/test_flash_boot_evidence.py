@@ -134,6 +134,7 @@ async def test_terminal_boot_failure_retains_owned_redacted_evidence(
             )
             driver._verified_port = lambda: inventory[0].port
             driver.probe, driver.read, driver.write = rom.probe, rom.read, rom.write
+            driver.md5 = rom.md5
             drivers.append(driver)
             return driver
 

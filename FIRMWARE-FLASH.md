@@ -40,10 +40,21 @@ observation permits at most one same-identity reopen after confirmed close,
 without a second reset pulse. Cancellation/authority checks precede open/reopen,
 reset assertion and reads; pulse deassertion and close remain allowed for cleanup.
 
-Completion means exact readback, restart, and passive startup evidence matching
+Completion means device MD5 readback, restart, and passive startup evidence matching
 ESP-IDF 6.0.1 and the expected ELF prefix. It sends no HELLO keys. HELLO remains an
 independent explicitly requested job. The ELF prefix is textual boot evidence;
 readback independently verifies the complete written BIN bytes.
+
+## Readback by device MD5
+
+After the write, the readback asks the chip's ROM for the MD5 of every written
+range (`SPI_FLASH_MD5`, esptool `flash_md5sum`) in one worker connection and
+compares it with the MD5 of the attested segment bytes. The ROM hashes flash
+on the chip, so no stub is uploaded and the flash bytes do not cross USB. A
+full ROM read moves 64 bytes per command (about 1 KB/s on an ESP32-S3), so an
+MB-sized app took longer than the read deadline. MD5 here detects corrupted,
+partial or missing writes; it is not a defence against a device that forges
+replies. Backup and the pre-write fence still read the bytes.
 
 Cancellation and authority checks apply during passive reads as well as between
 native phases. Interrupted work after a write began, or uncertain work, requires
@@ -174,7 +185,7 @@ table is written as part of the bundle, and partition/NVS/data compatibility is
 not checked (the summary records `data_compatibility: "not_checked"`). Unchanged:
 registration and tool hashes, the owned verified build and manifest
 binding, the security probe, cancellation and authority checks, the single write,
-full readback, boot ELF/IDF check, confirmed close, final authority and the atomic
+device MD5 readback, boot ELF/IDF check, confirmed close, final authority and the atomic
 commit that makes the build the device's LKG (`artifact_bundle`). The device
 identity is bound at execution time from the probe just before the write; a probe
 that cannot identify the device stops before any write. That identity is the only
@@ -208,8 +219,8 @@ retry, SDK fallback or additional MCP command is added.
 
 Successful flash/restore stores a bounded, principal-scoped job summary atomically
 with success. `boot_log_matches_expected_artifact` means required IDF 6.0.1 and
-observed ELF prefix matched the expected artifact after full segment SHA-256
-readback. `observed_elf_sha256_prefix` is 8–16 lowercase hex characters;
+observed ELF prefix matched the expected artifact after per-segment device MD5
+readback (`verification_basis`: `device_md5_readback_and_boot_elf_prefix`). `observed_elf_sha256_prefix` is 8–16 lowercase hex characters;
 `observed_idf_version` records the matched IDF. `verification_basis` describes
 readback plus boot prefix. These fields survive shared-log expiry and broker restart.
 `boot_text_identity_verified=false` remains for compatibility: serial boot text
@@ -308,6 +319,6 @@ mid-flash writes none; the `-- <stage>` lines of the durable flash stream still
 show the phase reached. The record grants nothing and is not a recovery input.
 
 Failure still requires review and never promotes LKG. ESP-IDF 6.0.1, expected ELF
-prefix, full readback, final authority and confirmed close checks remain required.
+prefix, device MD5 readback, final authority and confirmed close checks remain required.
 A slash in a plausible app version is accepted within the existing 31-byte ASCII
 field bound; arbitrary controls, overlength or malformed values remain rejected.

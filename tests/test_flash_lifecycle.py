@@ -42,6 +42,13 @@ class FakeDriver:
         self.callback("read")
         return bytes(self.data[offset : offset + size])
 
+    def md5(self, ranges):
+        self.callback("md5")
+        return tuple(
+            hashlib.md5(bytes(self.data[offset : offset + size])).hexdigest()
+            for offset, size in ranges
+        )
+
     def write(self, segments):
         self.callback("write")
         self.writes += 1

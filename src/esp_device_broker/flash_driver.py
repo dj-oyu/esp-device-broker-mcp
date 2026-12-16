@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import json
 import os
+import re
 import shutil
 import tempfile
 import threading
@@ -258,6 +259,7 @@ class NativeFlashDriver:
         offset: int = 0,
         size: int = 0,
         segments: tuple[tuple[int, bytes], ...] = (),
+        ranges: tuple[tuple[int, int], ...] = (),
     ) -> tuple[dict[str, Any], bytes | None]:
         native_seconds = read_deadline_seconds(size) if action == "read" else 300
         port = self._verified_port()
@@ -275,6 +277,8 @@ class NativeFlashDriver:
         }
         if action == "read":
             payload.update(offset=offset, size=size)
+        elif action == "md5":
+            payload["ranges"] = [dict(offset=start, size=length) for start, length in ranges]
         elif action == "write":
             records = []
             for i, (position, data) in enumerate(segments):
@@ -450,6 +454,21 @@ class NativeFlashDriver:
         if data is None:
             raise FlashFailure("flash_native_read_incomplete")
         return data
+
+    def md5(self, ranges: tuple[tuple[int, int], ...]) -> tuple[str, ...]:
+        """Flash MD5 per range, computed on the chip by the ROM (no bulk read)."""
+        result, _ = self._invoke("md5", ranges=ranges)
+        digests = result.get("md5")
+        if (
+            not isinstance(digests, list)
+            or len(digests) != len(ranges)
+            or any(
+                not isinstance(digest, str) or re.fullmatch(r"[0-9a-f]{32}", digest) is None
+                for digest in digests
+            )
+        ):
+            raise FlashFailure("flash_native_read_incomplete")
+        return tuple(digests)
 
     def write(self, segments: tuple[tuple[int, bytes], ...]) -> None:
         self._invoke("write", segments=segments)
