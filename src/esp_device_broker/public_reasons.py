@@ -11,6 +11,8 @@ PUBLIC_REASON_CODES: frozenset[str] = frozenset(
     {
         # Request shape (models.py).
         "app_options_required_only_for_app_session",
+        "invalid_javascript_length_or_nul",
+        "javascript_only_for_clawputer_eval",
         "backup_has_no_build_or_backup_input",
         "choose_one_recovery_source",
         "device_session_required",

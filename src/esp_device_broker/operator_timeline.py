@@ -59,6 +59,7 @@ STAGES = (
             "serial_close",
             "serial_close_unconfirmed",
             "passive_observe",
+            "clawputer_eval",
             "firmware_observe",
             "restart_and_observe",
             "serial_restart_requested",
@@ -110,6 +111,7 @@ RESULTS = (
             "render_buffer_captured_lcd_unverified",
             *LEGACY_RESULTS,
             "serial_observation_completed_no_commands",
+            "clawputer_reply_received",
             "firmware_observation_completed_no_commands",
             "restart_observation_completed_unverified",
             "hello_markers_passed_physical_checks_not_assessed",
@@ -746,6 +748,7 @@ class OperatorTimeline:
                 card["test"],
                 card["result"],
             ) in (
+                ("clawputer_eval", "clawputer_reply_received"),
                 ("firmware_observe", "firmware_observation_completed_no_commands"),
                 ("restart_and_observe", "restart_observation_completed_unverified"),
             ):

@@ -27,6 +27,7 @@ class TestName(StrEnum):
     DIAGNOSTICS = "diagnostics"
     WORKFLOW = "firmware_workflow"
     OBSERVE = "passive_observe"
+    CLAWPUTER = "clawputer_eval"
     FIRMWARE = "firmware_observe"
     RESTART = "restart_and_observe"
     BUILD = "firmware_build"
@@ -49,7 +50,8 @@ MODULE_LOG_TESTS = frozenset({TestName.SOURCE, TestName.BUILD, TestName.APP_SESS
 DEVICE_LOG_TESTS = frozenset(set(TestName) - MODULE_LOG_TESTS)
 # Device jobs that need no live client capability and may be requested ahead of time.
 DEFERRED_DEVICE_TESTS = frozenset(
-    set(TestName) - {TestName.SOURCE, TestName.BUILD, TestName.BACKUP, TestName.APP_SESSION}
+    set(TestName)
+    - {TestName.SOURCE, TestName.BUILD, TestName.BACKUP, TestName.APP_SESSION, TestName.CLAWPUTER}
 )
 
 
@@ -114,6 +116,15 @@ class PrepareRequest(StrictModel):
         ),
     )
     job_id: Identifier
+    javascript: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=512,
+        repr=False,
+        description=(
+            "clawputer_eval only. QuickJS source (<=512 UTF-8 bytes). Can drive GPIO. No secrets."
+        ),
+    )
     test: TestName = TestName.DIAGNOSTICS
     project_id: Identifier | None = Field(
         default=None,
@@ -173,6 +184,14 @@ class PrepareRequest(StrictModel):
 
     @model_validator(mode="after")
     def flash_references(self) -> "PrepareRequest":
+        if (self.test == TestName.CLAWPUTER) != (self.javascript is not None):
+            raise ValueError("javascript_only_for_clawputer_eval")
+        if self.javascript is not None and (
+            not self.javascript.strip()
+            or "\x00" in self.javascript
+            or len(self.javascript.encode()) > 512
+        ):
+            raise ValueError("invalid_javascript_length_or_nul")
         if (self.test == TestName.APP_SESSION) != (self.app is not None):
             raise ValueError("app_options_required_only_for_app_session")
         if self.after is not None:

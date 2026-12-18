@@ -136,9 +136,11 @@ class BrokerWorkerMixin:
             self._cancel_queued("recovery_review_required")
             return None
         lease = self.session
-        if plan["test"] in (TestName.FIRMWARE.value, TestName.RESTART.value) and plan.get(
-            "log_delivery"
-        ) != self._log_delivery(lease):
+        if plan["test"] in (
+            TestName.CLAWPUTER.value,
+            TestName.FIRMWARE.value,
+            TestName.RESTART.value,
+        ) and plan.get("log_delivery") != self._log_delivery(lease):
             if store.ledger.transition(
                 job_id,
                 "cancelled",
@@ -239,13 +241,16 @@ class BrokerWorkerMixin:
             not isinstance(result, BackendResult) or result.image is None
         ):
             raise BrokerError("capture_result_invalid")
-        if plan["test"] in (TestName.FIRMWARE.value, TestName.RESTART.value) and (
-            not isinstance(result, BackendResult) or result.observation is None
-        ):
+        if plan["test"] in (
+            TestName.CLAWPUTER.value,
+            TestName.FIRMWARE.value,
+            TestName.RESTART.value,
+        ) and (not isinstance(result, BackendResult) or result.observation is None):
             raise BrokerError("device_log_result_invalid")
         if isinstance(result, BackendResult) and result.observation is not None:
             if (
-                plan["test"] not in (TestName.FIRMWARE.value, TestName.RESTART.value)
+                plan["test"]
+                not in (TestName.CLAWPUTER.value, TestName.FIRMWARE.value, TestName.RESTART.value)
                 or capture_principal is None
                 or self.backend.active
                 or self.backend.hardware_connected
@@ -268,6 +273,7 @@ class BrokerWorkerMixin:
                     lease.owner,
                     result.observation,
                     self.clock() + 300,
+                    owner_only=run.test == TestName.CLAWPUTER.value,
                 )
         if isinstance(result, BackendResult) and result.image is not None:
             if (

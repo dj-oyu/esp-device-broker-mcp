@@ -307,7 +307,11 @@ class PlanApprovals:
                     )
                 ):
                     raise ValueError
-            if test in ("firmware_observe", "restart_and_observe"):
+            if test == "clawputer_eval":
+                expected_keys = expected_keys | {"js_sha256"}
+                if not _hex(plan.get("js_sha256"), 64):
+                    raise ValueError
+            if test in ("clawputer_eval", "firmware_observe", "restart_and_observe"):
                 expected_keys = expected_keys | {"log_delivery"}
                 delivery = plan.get("log_delivery")
                 if (
@@ -343,6 +347,7 @@ class PlanApprovals:
                     "passive_observe",
                     "hello",
                     "capture_home",
+                    "clawputer_eval",
                     "firmware_observe",
                     "restart_and_observe",
                 )
@@ -355,12 +360,14 @@ class PlanApprovals:
                 or plan.get("firmware_verification")
                 != (
                     "unverified_device_report"
-                    if test in ("firmware_observe", "restart_and_observe")
+                    if test in ("clawputer_eval", "firmware_observe", "restart_and_observe")
                     else "configured_expected_hash_only"
                 )
                 or plan.get("protocol")
                 != (
-                    "pocketjs-legacy-capture-v1"
+                    "clawputer-eval-v1"
+                    if test == "clawputer_eval"
+                    else "pocketjs-legacy-capture-v1"
                     if test == "capture_home"
                     else "esp-idf-startup-log-v1"
                     if test in ("firmware_observe", "restart_and_observe")
@@ -371,7 +378,13 @@ class PlanApprovals:
                     and not _hex(plan["expected_firmware_sha256"], 64)
                 )
                 or (
-                    test not in ("passive_observe", "firmware_observe", "restart_and_observe")
+                    test
+                    not in (
+                        "clawputer_eval",
+                        "passive_observe",
+                        "firmware_observe",
+                        "restart_and_observe",
+                    )
                     and not _hex(plan.get("expected_firmware_sha256"), 64)
                 )
                 or type(plan.get("effects")) is not list
@@ -440,9 +453,11 @@ class PlanApprovals:
                 )
             ):
                 raise BrokerError("plan_backend_mismatch")
-            if plan["test"] in ("firmware_observe", "restart_and_observe") and plan[
-                "log_delivery"
-            ] != self.broker._log_delivery(lease):
+            if plan["test"] in (
+                "clawputer_eval",
+                "firmware_observe",
+                "restart_and_observe",
+            ) and plan["log_delivery"] != self.broker._log_delivery(lease):
                 raise BrokerError("plan_session_mismatch")
         job = self.broker._store().job(plan["job_id"])
         if job is not None and (
@@ -497,11 +512,14 @@ class PlanApprovals:
                 raise BrokerError("backend_preflight_failed") from None
             expected = {key: plan[key] for key in _BASE_KEYS - {"stages"}} | details
             if plan["test"] in (
+                TestName.CLAWPUTER.value,
                 TestName.FIRMWARE.value,
                 TestName.RESTART.value,
                 TestName.APP_SESSION.value,
             ):
                 expected["log_delivery"] = self.broker._log_delivery(lease)
+            if plan["test"] == TestName.CLAWPUTER.value:
+                expected["js_sha256"] = plan["js_sha256"]
             if digest_plan(expected) != plan_hash:
                 raise BrokerError("plan_backend_mismatch")
             return plan

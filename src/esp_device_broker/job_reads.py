@@ -73,6 +73,9 @@ def log_stream(broker: Any, plan: Mapping[str, Any], job_id: str) -> tuple[Any, 
 def device_log_owner(broker: Any, job_id: str) -> str | None:
     """Recipient of the retained device report, else the durable device log's owner."""
     retained = broker.device_observations.get(job_id)
+    if retained is not None and retained.owner_only:
+        # Preserve the actual caller for the private QuickJS response.
+        return None
     if retained is not None and isinstance(retained.principal_id, str):
         return str(retained.principal_id)
     owner = broker.job_principal(job_id)

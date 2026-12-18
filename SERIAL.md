@@ -7,6 +7,8 @@ Windows observation and HOME capture have succeeded, but this does not validate
 all Windows driver behavior or the new firmware/log observation operation.
 The original mock mode and demo remain available unchanged.
 
+See [Clawputer QuickJS](#clawputer-quickjs-over-usb) for the opt-in device JavaScript protocol.
+
 Supported operations:
 
 - `passive_observe`: open the explicitly selected USB serial device, receive for
@@ -23,9 +25,8 @@ Supported operations:
   render-buffer frame of the screen as it is now (HOME or a running app), close.
   A text editor takes s as input and does not answer, so that capture fails
 
-This fixed serial backend has no flash, arbitrary reset command, JavaScript upload, generic shell, raw serial tool, GRID,
-fault injection, arbitrary current-app screenshot, project build, ESP-IDF subprocess, or Tunnel setup
-is included. See [CAPTURE.md](CAPTURE.md) for capture execution and evidence limits.
+This fixed serial backend has no flash, arbitrary reset command, generic shell, raw serial tool, GRID,
+fault injection, arbitrary current-app screenshot, project build, ESP-IDF subprocess, or Tunnel setup. See [CAPTURE.md](CAPTURE.md) for capture execution and evidence limits.
 See [DEVICE-LOGS.md](DEVICE-LOGS.md) for log delivery, bounds and firmware identity limits.
 The fixed HELLO key sequence is q, a, fourteen u presses, e, e, q.
 It intentionally changes the running UI and exits the current application.
@@ -210,3 +211,40 @@ generic records without their private details. Rendered pixels of an earlier
 / 64 MiB). The explicit `capture_home` operation is unchanged.
 
 Firmware backup/flash/restore are implemented as separate explicitly requested broker operations; see FIRMWARE-FLASH.md.
+
+## Clawputer QuickJS over USB
+
+On a registered board running [clawputer-adv](https://github.com/dj-oyu/clawputer-adv),
+set `protocol = "raw-serial"` and `allow_clawputer_eval = true` inside that board's
+existing `[devices.cardputer_adv]` table (single-board legacy config uses `[serial]`).
+Keep the selector and existing device identity. Restart the updated broker and
+refresh the client schema. Verify that submit offers `clawputer_eval` and `javascript`.
+
+Disabled by default. Enable this only if all control principals are trusted to run
+device code. It has the firmware's QuickJS permissions, including GPIO and
+potentially persistent hardware effects. Disconnect actuator power for the smoke
+test. Serial open/close can glitch control lines. The broker clears pending input,
+queries DISPLAY_STATE for protocol compatibility and sends at most one EVAL_B64.
+Device replies are unauthenticated. The query does not verify firmware identity.
+The firmware may open NOTE. A timeout or cancellation cannot undo an accepted
+command or stop a running PWM channel. There is no retry.
+
+Example MCP requests, omitting the outer `request` key. Use a new job ID per run,
+the returned session and plan hash, and the same principal throughout.
+
+```text
+session  {"action":"open","owner":"remote_mcp","device_id":"cardputer_adv","lease_seconds":90}
+submit   {"kind":"clawputer_eval","device_id":"cardputer_adv","job_id":"js-smoke-1","session":"<session>","javascript":"1+2"}
+execute  {"op":"run","device_id":"cardputer_adv","session":"<session>","plan_hash":"<plan_hash>"}
+status   {"view":"job","device_id":"cardputer_adv","job_id":"js-smoke-1"}
+status   {"view":"logs","stream":"device","device_id":"cardputer_adv","job_id":"js-smoke-1"}
+session  {"action":"release","device_id":"cardputer_adv","session":"<session>"}
+```
+
+Wait for a terminal job before reading logs. Success means a protocol reply was
+received. Check the separate `ok=true` and `output: 3` lines for JS success.
+The newest redacted reply is available to the caller for at most five minutes.
+Source is limited to 512 UTF-8 bytes. The plan binds the SHA-256 digest, with a
+bounded five-minute in-memory lookup. No source or reply body is written to
+broker job history. Avoid secrets in inputs and outputs. The read budget is
+five seconds and 16 KiB across both replies. Use short synchronous expressions.
