@@ -165,6 +165,7 @@ class TimelineCard:
         observation = None
         if data.get("device_observation") is not None:
             if (backend, state) != ("serial", "succeeded") or test not in (
+                "clawputer_eval",
                 "firmware_observe",
                 "restart_and_observe",
             ):
@@ -173,6 +174,7 @@ class TimelineCard:
             if (
                 result
                 != {
+                    "clawputer_eval": "clawputer_reply_received",
                     "firmware_observe": "firmware_observation_completed_no_commands",
                     "restart_and_observe": "restart_observation_completed_unverified",
                 }[test]

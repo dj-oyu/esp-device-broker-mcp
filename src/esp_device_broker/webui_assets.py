@@ -505,6 +505,7 @@ const PIP_SCALE = 1.5;
 const KINDS = { firmware_build: "BUILD", firmware_fetch_source: "FETCH", firmware_flash: "FLASH",
   firmware_restore: "RESTORE", firmware_backup: "BACKUP", hello: "HELLO", capture_home: "CAPTURE",
   app_session: "APP", diagnostics: "DIAG", passive_observe: "OBSERVE", firmware_observe: "FW OBS",
+  clawputer_eval: "JS",
   restart_and_observe: "RESTART", derby_smoke: "DERBY", derby_fixed_workload: "DERBY",
   firmware_workflow: "WORKFLOW" };
 

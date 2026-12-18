@@ -361,10 +361,15 @@ def test_tools_list_grows_by_one_short_argument_only():
     # main was 16030 characters; submit.variant added at most 190 (16211). Multi-device
     # routing then added one optional device_id per tool and view=devices (17574).
     # submit.build_preset and submit.build_args then added 472 (18046).
-    assert compact - 16030 <= 190 + 1400 + 480
     submit = next(tool for tool in tools if tool["name"] == "submit")
     schema = submit["inputSchema"]
     request = schema["$defs"][schema["properties"]["request"]["$ref"].rsplit("/", 1)[1]]
+    # Bound the incremental cost of the QuickJS input separately (243 characters).
+    assert request["properties"].pop("javascript")["anyOf"][0]["maxLength"] == 512
+    schema["$defs"]["Kind"]["enum"].remove("clawputer_eval")
+    previous = len(json.dumps(tools, separators=(",", ":")))
+    assert previous - 16030 <= 190 + 1400 + 480
+    assert compact - previous <= 250
     assert request["properties"]["variant"]["description"].startswith("build;")
     assert "variant" not in schema["$defs"]["Kind"]["enum"]
     assert len(schema["$defs"]["Kind"]["enum"]) == len(set(schema["$defs"]["Kind"]["enum"]))
