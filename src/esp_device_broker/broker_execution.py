@@ -338,6 +338,7 @@ class BrokerExecutionMixin:
                 {
                     TestName.APP_SESSION,
                     TestName.CAPTURE,
+                    TestName.CLAWPUTER,
                     TestName.FIRMWARE,
                     TestName.RESTART,
                     TestName.BUILD,
@@ -389,6 +390,12 @@ class BrokerExecutionMixin:
                 if request.project_id is not None:
                     raise ValueError("project_only_for_build")
                 details = self.backend.prepare(request.test)
+                if request.test == TestName.CLAWPUTER:
+                    from .serial_backend import SerialBackend
+
+                    if not isinstance(self.backend, SerialBackend) or request.javascript is None:
+                        raise ValueError("serial_backend_required")
+                    details["js_sha256"] = self.backend.js_sources.stage(request.javascript)
         except BuildLocationError as exc:
             raise BrokerError(exc.code) from None
         except FlashFailure as exc:
@@ -409,7 +416,12 @@ class BrokerExecutionMixin:
             "test": request.test.value,
             **details,
         }
-        if request.test in (TestName.FIRMWARE, TestName.RESTART, TestName.APP_SESSION):
+        if request.test in (
+            TestName.CLAWPUTER,
+            TestName.FIRMWARE,
+            TestName.RESTART,
+            TestName.APP_SESSION,
+        ):
             payload["log_delivery"] = self._log_delivery(session)
         with self._source_plan_guard(payload):
             digest = digest_plan(payload)
@@ -554,6 +566,7 @@ class BrokerExecutionMixin:
         if payload["backend"] != self.backend.name or payload["device"] != self.backend.device:
             raise BrokerError("plan_backend_mismatch")
         if payload["test"] in (
+            TestName.CLAWPUTER.value,
             TestName.FIRMWARE.value,
             TestName.RESTART.value,
             TestName.APP_SESSION.value,

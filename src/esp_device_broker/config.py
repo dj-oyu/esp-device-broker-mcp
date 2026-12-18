@@ -19,6 +19,7 @@ class SerialSettings(BaseModel):
     selector: DeviceSelector
     protocol: Literal["pocketjs-hello-v1", "raw-serial"] = "pocketjs-hello-v1"
     expected_firmware_sha256: Digest | None = None
+    allow_clawputer_eval: bool = False
     observe_seconds: float = Field(default=2, ge=0.1, le=10)
 
 
@@ -32,6 +33,7 @@ class DeviceRegistration(BaseModel):
     protocol: Literal["raw-serial", "pocketjs-hello-v1"] = "raw-serial"
     description: str = Field(default="", max_length=200)
     expected_firmware_sha256: Digest | None = None
+    allow_clawputer_eval: bool = False
     observe_seconds: float = Field(default=2, ge=0.1, le=10)
 
     def to_serial_settings(self) -> SerialSettings:
@@ -40,6 +42,7 @@ class DeviceRegistration(BaseModel):
             protocol=self.protocol,
             expected_firmware_sha256=self.expected_firmware_sha256,
             observe_seconds=self.observe_seconds,
+            allow_clawputer_eval=self.allow_clawputer_eval and self.role == "board",
         )
 
 
@@ -289,6 +292,7 @@ class Settings(BaseModel):
                     protocol=self.serial.protocol,
                     expected_firmware_sha256=self.serial.expected_firmware_sha256,
                     observe_seconds=self.serial.observe_seconds,
+                    allow_clawputer_eval=self.serial.allow_clawputer_eval,
                 )
             }
         return {}

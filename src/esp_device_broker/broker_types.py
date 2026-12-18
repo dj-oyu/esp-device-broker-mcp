@@ -122,6 +122,7 @@ class RetainedDeviceObservation:
     origin: str
     observation: DeviceObservation
     deadline: float
+    owner_only: bool = False
 
 
 def digest_plan(payload: dict[str, Any]) -> str:

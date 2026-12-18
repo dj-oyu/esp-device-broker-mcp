@@ -16,6 +16,7 @@ from typing import Any, Protocol
 
 from .backend import BackendResult, DeviceOperationFailure
 from .capture import CapturedImage, CaptureError, LegacyCaptureDecoder
+from .clawputer import Sources, exchange
 from .config import SerialSettings
 from .device_faults import fault_category, fault_detail
 from .device_observation import MAX_RECEIVE_BYTES, DeviceLogCollector, DeviceObservation
@@ -524,6 +525,7 @@ class SerialBackend:
     ) -> None:
         self.config, self.inventory, self.factory, self.clock = config, inventory, factory, clock
         self.pause = pause
+        self.js_sources = Sources(clock)
         self.active = self.max_active = self.calls = 0
         self.hardware_connected = False
         self.ownership_uncertain = False
@@ -551,6 +553,7 @@ class SerialBackend:
 
     def _prepare(self, test: TestName) -> dict[str, Any]:
         if test not in (
+            TestName.CLAWPUTER,
             TestName.OBSERVE,
             TestName.FIRMWARE,
             TestName.RESTART,
@@ -563,6 +566,10 @@ class SerialBackend:
             and self.config.expected_firmware_sha256 is None
         ):
             raise ValueError("expected_firmware_required")
+        if test == TestName.CLAWPUTER and (
+            not self.config.allow_clawputer_eval or self.config.protocol != "raw-serial"
+        ):
+            raise ValueError("clawputer_eval_disabled")
         inventory = list(self.inventory())
         port = resolve_port(self.config.selector, inventory)
         if test == TestName.RESTART:
@@ -629,6 +636,17 @@ class SerialBackend:
             protocol = "esp-idf-startup-log-v1"
             verification = "unverified_device_report"
             observe_seconds = FIRMWARE_OBSERVE_SECONDS
+        if test == TestName.CLAWPUTER:
+            protocol = "clawputer-eval-v1"
+            verification = "unverified_device_report"
+            effects = [
+                effects[0],
+                "Discard pending input, query DISPLAY_STATE then send one EVAL_B64. No retry.",
+                "Opens NOTE and runs QuickJS with device permissions, including GPIO. "
+                "Effects can persist after close or cancellation.",
+                "Source cached in RAM for execution within 300s. "
+                "Latest redacted reply private for up to 300s. Do not include secrets.",
+            ]
         details: dict[str, Any] = {
             "stages": ["serial_open", test.value, "serial_close"],
             "port": port.port,
@@ -656,8 +674,25 @@ class SerialBackend:
     ) -> str | BackendResult:
         return await self._execute(plan, stage)
 
+    async def execute_js(
+        self, plan: dict[str, Any], stage: Callable[[str], None], authorized: Callable[[], bool]
+    ) -> str | BackendResult:
+        loop = asyncio.get_running_loop()
+        raw = self.js_sources.resolve(plan["js_sha256"])
+
+        async def check() -> bool:
+            return authorized()
+
+        def live() -> bool:
+            return asyncio.run_coroutine_threadsafe(check(), loop).result(timeout=1)
+
+        return await self._execute(plan, stage, (raw, live))
+
     async def _execute(
-        self, plan: dict[str, Any], stage: Callable[[str], None]
+        self,
+        plan: dict[str, Any],
+        stage: Callable[[str], None],
+        js: tuple[bytes, Callable[[], bool]] | None = None,
     ) -> str | BackendResult:
         if self.active:
             raise SerialFailure("multiple_device_owners")
@@ -669,7 +704,11 @@ class SerialBackend:
         def emit(value: str) -> None:
             loop.call_soon_threadsafe(stage, value)
 
-        worker = loop.run_in_executor(None, self._execute_sync, plan, emit)
+        worker = (
+            loop.run_in_executor(None, self._execute_sync, plan, emit, js)
+            if js
+            else loop.run_in_executor(None, self._execute_sync, plan, emit)
+        )
         interrupted = False
         try:
             # asyncio cancellation cannot stop an OS serial read/thread. Wait for
@@ -711,10 +750,17 @@ class SerialBackend:
                 self.active -= 1
 
     def _execute_sync(
-        self, plan: dict[str, Any], emit: Callable[[str], None]
+        self,
+        plan: dict[str, Any],
+        emit: Callable[[str], None],
+        js: tuple[bytes, Callable[[], bool]] | None = None,
     ) -> str | BackendResult:
         self.last_closed_plan = None
         test = TestName(plan["test"])
+        if test == TestName.CLAWPUTER and (
+            js is None or hashlib.sha256(js[0]).hexdigest() != plan.get("js_sha256")
+        ):
+            raise SerialFailure("device_or_plan_changed")
         current = self.prepare(test)
         if any(plan.get(key) != value for key, value in current.items()):
             raise SerialFailure("device_or_plan_changed")
@@ -740,6 +786,10 @@ class SerialBackend:
                 raise SerialFailure("device_identity_changed", step="validate_identity") from None
             if fingerprint(identity) != current["device_fingerprint"]:
                 raise SerialFailure("device_identity_changed", step="validate_identity")
+            if test == TestName.CLAWPUTER and js is not None:
+                emit(test.value)
+                observation = exchange(port, self.clock, *js)
+                return BackendResult("clawputer_reply_received", observation=observation)
             if test == TestName.FIRMWARE:
                 emit(test.value)
                 observation = observe_firmware(port, self.clock, self.device_log)

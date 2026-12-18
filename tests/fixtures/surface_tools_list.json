@@ -374,6 +374,7 @@
             "capture",
             "restart",
             "observe",
+            "clawputer_eval",
             "observe_firmware",
             "hello",
             "diagnostics",
@@ -485,6 +486,21 @@
               "default": null,
               "description": "Required with several devices (view=devices). backup|flash|restore: flash device id.",
               "title": "Device Id"
+            },
+            "javascript": {
+              "anyOf": [
+                {
+                  "maxLength": 512,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "clawputer_eval only. QuickJS source (<=512 UTF-8 bytes). Can drive GPIO. No secrets.",
+              "title": "Javascript"
             },
             "job_id": {
               "pattern": "^[a-zA-Z0-9_-]{1,64}$",

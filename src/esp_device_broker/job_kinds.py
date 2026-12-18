@@ -112,6 +112,14 @@ async def _execute_build(broker: Broker, run: AdmittedJob) -> Result:
 
 
 async def _execute_backend(broker: Broker, run: AdmittedJob) -> Result:
+    if run.test == TestName.CLAWPUTER.value:
+        from .serial_backend import SerialBackend
+
+        if not isinstance(broker.backend, SerialBackend):
+            raise ValueError("serial_backend_required")
+        return await broker.backend.execute_js(
+            run.plan, partial(broker._on_stage, run), partial(broker._running_authorized, run)
+        )
     return await broker.backend.execute(run.plan, partial(broker._on_stage, run))
 
 
@@ -175,6 +183,7 @@ JOB_KINDS: Mapping[str, JobKind] = MappingProxyType(
         TestName.DIAGNOSTICS.value: _BACKEND,
         TestName.WORKFLOW.value: _BACKEND,
         TestName.OBSERVE.value: _BACKEND,
+        TestName.CLAWPUTER.value: _BACKEND,
         TestName.FIRMWARE.value: _BACKEND,
         TestName.RESTART.value: _BACKEND,
         TestName.HELLO.value: _BACKEND,

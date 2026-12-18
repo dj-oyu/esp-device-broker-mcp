@@ -116,6 +116,7 @@ class Kind(StrEnum):
     CAPTURE = "capture"
     RESTART = "restart"
     OBSERVE = "observe"
+    CLAWPUTER = "clawputer_eval"
     OBSERVE_FIRMWARE = "observe_firmware"
     HELLO = "hello"
     DIAGNOSTICS = "diagnostics"
@@ -152,6 +153,7 @@ KIND_TEST = {
     Kind.CAPTURE: TestName.CAPTURE,
     Kind.RESTART: TestName.RESTART,
     Kind.OBSERVE: TestName.OBSERVE,
+    Kind.CLAWPUTER: TestName.CLAWPUTER,
     Kind.OBSERVE_FIRMWARE: TestName.FIRMWARE,
     Kind.HELLO: TestName.HELLO,
     Kind.DIAGNOSTICS: TestName.DIAGNOSTICS,
@@ -197,6 +199,15 @@ class StatusRequest(StrictModel):
 
 
 class SubmitRequest(StrictModel):
+    javascript: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=512,
+        repr=False,
+        description=(
+            "clawputer_eval only. QuickJS source (<=512 UTF-8 bytes). Can drive GPIO. No secrets."
+        ),
+    )
     kind: Kind = Field(description="Operation to prepare; creates an immutable plan, no effect.")
     job_id: Identifier
     session: Capability | None = Field(default=None, description="Live lease for device kinds.")
@@ -458,6 +469,7 @@ _DEVICE_KINDS = {
     Kind.CAPTURE,
     Kind.RESTART,
     Kind.OBSERVE,
+    Kind.CLAWPUTER,
     Kind.OBSERVE_FIRMWARE,
     Kind.HELLO,
     Kind.DIAGNOSTICS,
@@ -473,6 +485,7 @@ SUBMIT_RULES: dict[Kind, tuple[set[str], set[str]]] = {
     Kind.BACKUP: ({"job_id", "session", "device_id"}, set()),
     Kind.FLASH: ({"job_id", "session", "device_id", "build_job_id"}, set(_RECOVERY)),
     Kind.RESTORE: ({"job_id", "session", "device_id"}, set(_RECOVERY)),
+    Kind.CLAWPUTER: ({"job_id", "session", "javascript"}, set()),
     Kind.APP_SESSION: ({"job_id", "session", "app"}, set()),
 }
 for _kind in _DEVICE_KINDS - set(SUBMIT_RULES):
@@ -981,6 +994,7 @@ def register_surface(
                 )
             if request.test in (
                 TestName.CAPTURE,
+                TestName.CLAWPUTER,
                 TestName.FIRMWARE,
                 TestName.RESTART,
                 *FLASH_TESTS,
